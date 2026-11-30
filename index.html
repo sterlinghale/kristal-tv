@@ -52,6 +52,7 @@
               background: linear-gradient(#000c, #0000); z-index: 6; transition: opacity .4s; }
   .controls.hide { opacity: 0; }
   .controls .sp { flex: 1; }
+  .poster { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .6; z-index: 4; pointer-events: none; }
   .badge { position: fixed; left: 50%; bottom: 60px; transform: translateX(-50%); padding: 12px 28px; border-radius: 28px;
            background: #000b; color: var(--text); z-index: 6; pointer-events: none; }
   .hot { position: fixed; top: 0; left: 0; right: 0; height: 110px; z-index: 7; }
@@ -214,8 +215,9 @@
     document.getElementById("hot").addEventListener("mouseenter", show);
     show();
 
-    var froze = false;
-    if (paused) app.insertAdjacentHTML("beforeend", '<div class="badge">&#10074;&#10074; Paused</div>');
+    // a paused film shows its cover picture: a paused player is often just black
+    if (paused) app.insertAdjacentHTML("beforeend", (yt ? '<img class="poster" alt="" src="https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg">' : "") +
+      '<div class="badge">&#10074;&#10074; Paused</div>');
     function keepInSync(seek) {
       setInterval(function () { if (!paused && Math.abs(cur() - want()) > 2) seek(want()); }, 4000);
     }
@@ -228,12 +230,8 @@
           events: {
             onReady: function (e) {
               e.target.seekTo(want(), true);
-              if (paused) e.target.mute();         // a paused film plays silently for a moment to show its frame
-              e.target.playVideo();
+              if (paused) e.target.pauseVideo(); else e.target.playVideo();
               keepInSync(function (t) { e.target.seekTo(t, true); e.target.playVideo(); });
-            },
-            onStateChange: function (e) {
-              if (paused && e.data === 1 && !froze) { froze = true; e.target.pauseVideo(); e.target.seekTo(o, true); e.target.unMute(); }
             },
             onError: function () {
               document.getElementById("player").outerHTML = '<div class="note" style="margin-top:300px">This video can\'t be played here.</div>';
