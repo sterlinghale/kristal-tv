@@ -18,12 +18,8 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; color: var(--text); overflow: hidden; background: var(--ink);
                font: 500 1rem/1.4 Inter, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  body::before { content: ""; position: fixed; inset: -20%; z-index: -1;
-    background: radial-gradient(40% 50% at 15% 10%, #1b3a66 0%, transparent 70%),
-                radial-gradient(35% 45% at 90% 20%, #3b1d5e 0%, transparent 70%),
-                radial-gradient(45% 50% at 60% 100%, #0f4a55 0%, transparent 70%), var(--ink);
-    filter: blur(10px); animation: drift 30s ease-in-out infinite alternate; }
-  @keyframes drift { to { transform: translate3d(3%, -2%, 0) scale(1.05); } }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1;
+    background: linear-gradient(165deg, #0d1422 0%, #070a12 45%, #05070c 100%); }
   a { color: inherit; text-decoration: none; }
   button, input { font: inherit; color: inherit; }
   svg { width: 1.2em; height: 1.2em; fill: currentColor; flex: none; }
