@@ -2,61 +2,129 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=1280, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Kristal TV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@300;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #07090d; --panel: #11151c; --line: #222a35; --text: #e9eef4; --dim: #8d99a8; --accent: #7fc4ff; }
+  :root {
+    --ink: #05070c; --text: #f2f5fa; --dim: #98a3b3; --faint: #5d6878;
+    --glass: rgba(255, 255, 255, .06); --glass2: rgba(255, 255, 255, .11); --edge: rgba(255, 255, 255, .10);
+    --ice: #9fd8ff; --r: 1.1rem;
+    font-size: clamp(11px, 1.45vw, 22px);
+  }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
-               font: 500 22px/1.35 "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  html, body { margin: 0; height: 100%; color: var(--text); overflow: hidden; background: var(--ink);
+               font: 500 1rem/1.4 Inter, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body::before { content: ""; position: fixed; inset: -20%; z-index: -1;
+    background: radial-gradient(40% 50% at 15% 10%, #1b3a66 0%, transparent 70%),
+                radial-gradient(35% 45% at 90% 20%, #3b1d5e 0%, transparent 70%),
+                radial-gradient(45% 50% at 60% 100%, #0f4a55 0%, transparent 70%), var(--ink);
+    filter: blur(10px); animation: drift 30s ease-in-out infinite alternate; }
+  @keyframes drift { to { transform: translate3d(3%, -2%, 0) scale(1.05); } }
   a { color: inherit; text-decoration: none; }
   button, input { font: inherit; color: inherit; }
+  svg { width: 1.2em; height: 1.2em; fill: currentColor; flex: none; }
+
+  .glass { background: var(--glass); border: 1px solid var(--edge); backdrop-filter: blur(18px) saturate(140%);
+           -webkit-backdrop-filter: blur(18px) saturate(140%); }
+  .pill { display: inline-flex; align-items: center; gap: .55em; height: 2.7rem; padding: 0 1.2rem; border-radius: 99px;
+          cursor: pointer; white-space: nowrap; transition: background .2s, border-color .2s, transform .15s; }
+  .pill:hover { background: var(--glass2); border-color: rgba(159, 216, 255, .45); }
+  .pill:active { transform: scale(.96); }
+  .pill.icon { width: 2.7rem; padding: 0; justify-content: center; }
 
   /* top bar */
-  .bar { position: fixed; top: 0; left: 0; right: 0; height: 84px; display: flex; align-items: center; gap: 16px;
-         padding: 0 32px; background: linear-gradient(#07090df2, #07090dcc); z-index: 5; }
-  .logo { font-weight: 700; letter-spacing: .14em; font-size: 22px; color: var(--dim); margin-right: 12px; white-space: nowrap; }
-  .logo b { color: var(--text); }
-  .btn { display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 22px; border-radius: 26px;
-         background: var(--panel); border: 1px solid var(--line); cursor: pointer; white-space: nowrap; }
-  .btn:hover { border-color: var(--accent); }
-  form.search { flex: 1; display: flex; gap: 12px; }
-  form.search input { flex: 1; height: 52px; border-radius: 26px; border: 1px solid var(--line); background: #0c1016;
-                      padding: 0 24px; outline: none; }
-  form.search input:focus { border-color: var(--accent); }
+  .bar { position: fixed; top: 0; left: 0; right: 0; height: 5rem; display: flex; align-items: center; gap: .9rem; padding: 0 2rem; z-index: 5; }
+  .logo { font: 300 1.25rem/1 Outfit, sans-serif; letter-spacing: .35em; margin-right: .6rem; white-space: nowrap; }
+  .logo b { font-weight: 600; color: #fff; }
+  .clock { margin-left: auto; text-align: right; font-family: Outfit, sans-serif; }
+  .clock .t { font-size: 1.6rem; font-weight: 300; letter-spacing: .04em; line-height: 1; }
+  .clock .d { font-size: .75rem; color: var(--dim); letter-spacing: .12em; text-transform: uppercase; margin-top: .3rem; }
+  form.search { flex: 1; max-width: 46rem; display: flex; align-items: center; height: 2.9rem; border-radius: 99px; padding: 0 .35rem 0 1.1rem; gap: .6rem; }
+  form.search:focus-within { border-color: rgba(159, 216, 255, .55); }
+  form.search svg { color: var(--dim); }
+  form.search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; }
+  form.search input::placeholder { color: var(--faint); }
+  form.search button { height: 2.2rem; padding: 0 1.1rem; border: 0; border-radius: 99px; cursor: pointer; font-weight: 600;
+                       background: linear-gradient(135deg, #e9f6ff, #9fd8ff); color: #06121e; }
 
   /* screens */
-  .screen { position: fixed; inset: 84px 0 0 0; overflow-y: auto; padding: 24px 32px 40px; }
-  h2 { margin: 6px 0 18px; font-size: 26px; font-weight: 600; color: var(--dim); }
-  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 70px; }
-  .tile { height: 260px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line);
-          display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; cursor: pointer; }
-  .tile:hover { border-color: var(--accent); transform: translateY(-2px); }
-  .tile .ic { font-size: 70px; line-height: 1; }
-  .tile .nm { font-size: 26px; font-weight: 600; }
-  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+  .screen { position: fixed; inset: 5rem 0 0 0; overflow-y: auto; padding: 1.2rem 2rem 2.5rem; scrollbar-width: thin; scrollbar-color: #ffffff22 transparent; }
+  .hero { margin: 2.2rem 0 2rem; }
+  .hero .hi { color: var(--dim); font-size: 1rem; letter-spacing: .08em; }
+  .hero h1 { margin: .35rem 0 0; font: 300 2.9rem/1.1 Outfit, sans-serif; letter-spacing: -.01em; }
+  .hero h1 b { font-weight: 600; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.3rem; }
+  .tile { position: relative; aspect-ratio: 4 / 4.4; border-radius: 1.5rem; padding: 1.5rem; cursor: pointer; overflow: hidden;
+          display: flex; flex-direction: column; justify-content: flex-end; isolation: isolate;
+          box-shadow: 0 20px 50px -20px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .25);
+          transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s; }
+  .tile::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--g); }
+  .tile::after { content: ""; position: absolute; inset: 0; z-index: -1;
+                 background: radial-gradient(80% 60% at 20% 0%, rgba(255, 255, 255, .35), transparent 60%),
+                             linear-gradient(transparent 40%, rgba(0, 0, 0, .35)); }
+  .tile:hover { transform: translateY(-.4rem) scale(1.02); box-shadow: 0 34px 60px -22px rgba(0, 0, 0, .95), inset 0 1px 0 rgba(255, 255, 255, .4); }
+  .tile .ic { position: absolute; top: 1.4rem; left: 1.4rem; width: 3.4rem; height: 3.4rem; border-radius: 1rem; display: grid; place-items: center;
+              background: rgba(255, 255, 255, .2); backdrop-filter: blur(8px); }
+  .tile .ic svg { width: 1.9rem; height: 1.9rem; }
+  .tile .nm { font: 600 1.5rem/1.15 Outfit, sans-serif; }
+  .tile .sb { font-size: .85rem; opacity: .8; margin-top: .3rem; }
+  .t-yt { --g: linear-gradient(150deg, #ff5f6d, #c2185b 55%, #6a0f3a); }
+  .t-mu { --g: linear-gradient(150deg, #a78bfa, #6d28d9 55%, #2e1065); }
+  .t-tr { --g: linear-gradient(150deg, #fbbf24, #ea580c 55%, #7c2d12); }
+  .t-ln { --g: linear-gradient(150deg, #5eead4, #0891b2 55%, #164e63); }
+  .foot { margin-top: 2rem; color: var(--faint); font-size: .85rem; display: flex; align-items: center; gap: .6rem; }
+  .foot i { width: .5rem; height: .5rem; border-radius: 50%; background: #34d399; }
+
+  h2 { margin: .4rem 0 1.2rem; font: 500 1.35rem/1.2 Outfit, sans-serif; display: flex; align-items: baseline; gap: .8rem; }
+  h2 small { font: 500 .8rem Inter, sans-serif; color: var(--dim); letter-spacing: .1em; text-transform: uppercase; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.6rem 1.2rem; }
   .card { cursor: pointer; }
-  .card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: var(--panel); display: block; }
-  .card:hover img { outline: 3px solid var(--accent); }
-  .card .t { margin-top: 8px; font-size: 18px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2;
+  .thumb { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r); overflow: hidden; background: var(--glass);
+           box-shadow: 0 12px 30px -14px rgba(0, 0, 0, .9); transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+  .thumb::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+  .card:hover .thumb { transform: translateY(-.25rem); box-shadow: 0 20px 40px -14px rgba(0, 0, 0, .9), 0 0 0 2px var(--ice); }
+  .card:hover .thumb img { transform: scale(1.06); }
+  .dur { position: absolute; right: .5rem; bottom: .5rem; padding: .15rem .45rem; border-radius: .4rem; font-size: .75rem; font-weight: 600;
+         background: rgba(0, 0, 0, .75); letter-spacing: .02em; }
+  .dur.live { background: #e11d48; }
+  .card .t { margin-top: .7rem; font-size: .95rem; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2;
              -webkit-box-orient: vertical; overflow: hidden; }
-  .card .c { font-size: 15px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .note { color: var(--dim); text-align: center; margin-top: 120px; font-size: 26px; }
-  .paste { max-width: 900px; margin: 120px auto 0; display: flex; gap: 14px; }
-  .paste input { flex: 1; height: 64px; border-radius: 32px; border: 1px solid var(--line); background: #0c1016; padding: 0 28px; outline: none; }
+  .card .c { margin-top: .2rem; font-size: .8rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .skel .thumb, .skel .t, .skel .c { background: linear-gradient(90deg, #ffffff0a 25%, #ffffff17 50%, #ffffff0a 75%); background-size: 200% 100%;
+         animation: sh 1.3s linear infinite; color: transparent; border-radius: .5rem; }
+  .skel .t { height: 1rem; width: 85%; } .skel .c { height: .8rem; width: 50%; }
+  @keyframes sh { to { background-position: -200% 0; } }
+  .note { color: var(--dim); text-align: center; margin-top: 7rem; font: 300 1.4rem Outfit, sans-serif; }
+
+  .paste { max-width: 50rem; margin: 6rem auto 0; text-align: center; }
+  .paste h1 { font: 300 2.4rem/1.1 Outfit, sans-serif; margin: 0 0 .6rem; }
+  .paste p { color: var(--dim); margin: 0 0 2rem; }
+  .paste form { display: flex; align-items: center; height: 3.6rem; border-radius: 99px; padding: 0 .45rem 0 1.4rem; gap: .7rem; }
+  .paste input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; font-size: 1.05rem; }
+  .paste button { height: 2.8rem; padding: 0 1.4rem; border: 0; border-radius: 99px; cursor: pointer; font-weight: 600;
+                  background: linear-gradient(135deg, #5eead4, #0891b2); color: #021418; }
+  .paste .err { color: #fda4af; margin-top: 1rem; min-height: 1.4em; }
 
   /* player */
   #player, video { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
-  .controls { position: fixed; top: 0; left: 0; right: 0; display: flex; gap: 14px; padding: 18px 24px;
-              background: linear-gradient(#000c, #0000); z-index: 6; transition: opacity .4s; }
-  .controls.hide { opacity: 0; }
+  .controls { position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: .7rem; padding: 1.2rem 1.6rem 3rem;
+              background: linear-gradient(rgba(0, 0, 0, .75), transparent); z-index: 6; transition: opacity .5s, transform .5s; }
+  .controls.hide { opacity: 0; transform: translateY(-.6rem); pointer-events: none; }
   .controls .sp { flex: 1; }
-  .poster { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .6; z-index: 4; pointer-events: none; }
-  .badge { position: fixed; left: 50%; bottom: 60px; transform: translateX(-50%); padding: 12px 28px; border-radius: 28px;
-           background: #000b; color: var(--text); z-index: 6; pointer-events: none; }
-  .hot { position: fixed; top: 0; left: 0; right: 0; height: 110px; z-index: 7; }
+  .controls .pill { background: rgba(20, 24, 32, .55); }
+  .controls .main { background: linear-gradient(135deg, #e9f6ff, #9fd8ff); color: #06121e; border-color: transparent; font-weight: 600; }
+  .hot { position: fixed; top: 0; left: 0; right: 0; height: 7rem; z-index: 7; }
   .controls:not(.hide) + .hot { display: none; }
+  .poster { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.55) saturate(1.1); z-index: 4; pointer-events: none; }
+  .badge { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; pointer-events: none; text-align: center; }
+  .badge .ring { width: 6rem; height: 6rem; border-radius: 50%; display: grid; place-items: center; margin: 0 auto .9rem; }
+  .badge .ring svg { width: 2.6rem; height: 2.6rem; }
+  .badge span { font: 500 .85rem Inter, sans-serif; letter-spacing: .25em; text-transform: uppercase; color: var(--dim); }
 </style>
 </head>
 <body>
@@ -70,6 +138,19 @@
   var q = new URLSearchParams(location.search);
   var app = document.getElementById("app");
   var skew = 0, player = null, video = null;
+  var I = {
+    play: "M8 5v14l11-7z",
+    music: "M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z",
+    trend: "M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z",
+    link: "M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7a5 5 0 0 0 0 10h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4a5 5 0 0 0 0-10z",
+    home: "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z",
+    back: "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
+    pause: "M6 19h4V5H6v14zm8-14v14h4V5h-4z",
+    search: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+    rw: "M11.99 5V1l-5 5 5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6h-2c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z",
+    fw: "M12 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z"
+  };
+  function ic(n) { return '<svg viewBox="0 0 24 24"><path d="' + I[n] + '"/></svg>'; }
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function now() { return Date.now() / 1000 + skew; }
@@ -89,11 +170,19 @@
 
   function bar(withSearch, value) {
     return '<div class="bar"><div class="logo"><b>KRISTAL</b> TV</div>' +
-      '<a class="btn" id="home">&#8962; Home</a>' +
-      (withSearch ? '<form class="search" id="sf"><input id="sq" placeholder="Search YouTube" value="' + esc(value || "") +
-        '" autocomplete="off"><button class="btn" type="submit">Search</button></form>' : "") + "</div>";
+      '<a class="pill glass" id="home">' + ic("home") + 'Home</a>' +
+      (withSearch ? '<form class="search glass" id="sf">' + ic("search") + '<input id="sq" placeholder="Search YouTube" value="' +
+        esc(value || "") + '" autocomplete="off"><button type="submit">Search</button></form>' : "") +
+      '<div class="clock"><div class="t" id="ct"></div><div class="d" id="cd"></div></div></div>';
   }
+  function tick() {
+    var t = document.getElementById("ct"), d = document.getElementById("cd"), n = new Date();
+    if (t) t.textContent = n.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    if (d) d.textContent = n.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+  }
+  setInterval(tick, 10000);
   function wireBar() {
+    tick();
     var h = document.getElementById("home");
     if (h) h.onclick = function () { go({}); };
     var f = document.getElementById("sf");
@@ -102,10 +191,15 @@
 
   // ---------- home ----------
   function home() {
-    var t = [["youtube", "&#9654;", "YouTube"], ["music", "&#9835;", "Music"], ["trend", "&#9733;", "Trending"], ["link", "&#128279;", "Paste a link"]];
-    app.innerHTML = bar(false) + '<div class="screen"><div class="tiles">' + t.map(function (x) {
-      return '<div class="tile" data-a="' + x[0] + '"><div class="ic">' + x[1] + '</div><div class="nm">' + x[2] + "</div></div>";
-    }).join("") + "</div></div>";
+    var h = new Date().getHours();
+    var hi = h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+    var t = [["youtube", "t-yt", "play", "YouTube", "Search and watch together"], ["music", "t-mu", "music", "Music", "Top music videos"],
+             ["trend", "t-tr", "trend", "Trending", "Popular right now"], ["link", "t-ln", "link", "Paste a link", "Play any video address"]];
+    app.innerHTML = bar(false) + '<div class="screen"><div class="hero"><div class="hi">' + hi + '</div><h1>What are we <b>watching</b> tonight?</h1></div>' +
+      '<div class="tiles">' + t.map(function (x) {
+        return '<div class="tile ' + x[1] + '" data-a="' + x[0] + '"><div class="ic">' + ic(x[2]) + '</div><div class="nm">' + x[3] +
+          '</div><div class="sb">' + x[4] + '</div></div>';
+      }).join("") + '</div><div class="foot"><i></i>Whatever you pick plays in sync for everyone in the room.</div></div>';
     wireBar();
     [].forEach.call(document.querySelectorAll(".tile"), function (el) {
       el.onclick = function () {
@@ -117,23 +211,35 @@
   }
 
   // ---------- lists ----------
-  function list(title, ids, value) {
-    app.innerHTML = bar(true, value) + '<div class="screen"><h2>' + esc(title) + '</h2><div class="grid" id="g"></div></div>';
+  function dur(iso) {
+    var m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso || "");
+    if (!m || iso === "P0D") return "";
+    var h = +m[1] || 0, mi = +m[2] || 0, s = +m[3] || 0;
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return h ? h + ":" + p(mi) + ":" + p(s) : mi + ":" + p(s);
+  }
+  function list(title, sub, ids, value) {
+    var sk = "";
+    for (var i = 0; i < 8; i++) sk += '<div class="card skel"><div class="thumb"></div><div class="t"></div><div class="c"></div></div>';
+    app.innerHTML = bar(true, value) + '<div class="screen"><h2>' + esc(title) + (sub ? "<small>" + esc(sub) + "</small>" : "") +
+      '</h2><div class="grid" id="g">' + sk + '</div></div>';
     wireBar();
-    if (!ids.length) { document.getElementById("g").outerHTML = '<div class="note">Nothing found.</div>'; return; }
-    fetch(API + "videos?part=snippet,status&id=" + ids.join(",") + "&key=" + KEY).then(function (r) { return r.json(); })
+    if (!ids.length) { document.getElementById("g").outerHTML = '<div class="note">Nothing found. Try other words.</div>'; return; }
+    fetch(API + "videos?part=snippet,status,contentDetails&id=" + ids.join(",") + "&key=" + KEY).then(function (r) { return r.json(); })
       .then(function (d) {
-        var items = (d.items || []).filter(function (v) { return v.status && v.status.embeddable !== false; });
         var g = document.getElementById("g");
+        if (d.error) { g.outerHTML = '<div class="note">YouTube is busy right now. Try again later.</div>'; return; }
+        var items = (d.items || []).filter(function (v) { return v.status && v.status.embeddable !== false; });
         g.innerHTML = items.map(function (v) {
-          var s = v.snippet, th = (s.thumbnails.high || s.thumbnails.medium || s.thumbnails.default).url;
-          return '<div class="card" data-id="' + v.id + '"><img src="' + esc(th) + '" alt=""><div class="t">' + esc(s.title) +
-            '</div><div class="c">' + esc(s.channelTitle) + "</div></div>";
+          var s = v.snippet, th = (s.thumbnails.maxres || s.thumbnails.high || s.thumbnails.medium || s.thumbnails.default).url;
+          var live = s.liveBroadcastContent === "live", du = dur(v.contentDetails && v.contentDetails.duration);
+          return '<div class="card" data-id="' + v.id + '"><div class="thumb"><img src="' + esc(th) + '" alt="" loading="lazy">' +
+            (live ? '<span class="dur live">LIVE</span>' : du ? '<span class="dur">' + du + "</span>" : "") +
+            '</div><div class="t">' + esc(s.title) + '</div><div class="c">' + esc(s.channelTitle) + "</div></div>";
         }).join("");
         [].forEach.call(g.querySelectorAll(".card"), function (el) {
           el.onclick = function () { play(el.getAttribute("data-id"), 0, false); };
         });
-        if (d.error) g.outerHTML = '<div class="note">YouTube is busy right now. Try again later.</div>';
       });
   }
 
@@ -155,7 +261,7 @@
     var url = API + "videos?part=id&chart=mostPopular&maxResults=16&regionCode=" + region() + "&key=" + KEY +
       (kind === "music" ? "&videoCategoryId=10" : "");
     fetch(url).then(function (r) { return r.json(); }).then(function (d) {
-      list(kind === "music" ? "Popular music" : "Trending now", (d.items || []).map(function (i) { return i.id; }), "");
+      list(kind === "music" ? "Popular music" : "Trending now", region(), (d.items || []).map(function (i) { return i.id; }), "");
     });
   }
 
@@ -165,8 +271,9 @@
     return m ? m[1] : null;
   }
   function linkScreen() {
-    app.innerHTML = bar(false) + '<div class="screen"><form class="paste" id="pf"><input id="pu" placeholder="Paste a YouTube or video link (https://...)" autocomplete="off">' +
-      '<button class="btn" type="submit">Play for everyone</button></form><div class="note" id="pn"></div></div>';
+    app.innerHTML = bar(false) + '<div class="screen"><div class="paste"><h1>Play a link</h1><p>A YouTube address or a video file (.mp4, .webm). Everyone here watches it in sync.</p>' +
+      '<form class="glass" id="pf">' + ic("link") + '<input id="pu" placeholder="https://" autocomplete="off"><button type="submit">Play for everyone</button></form>' +
+      '<div class="err" id="pn"></div></div></div>';
     wireBar();
     document.getElementById("pu").focus();
     document.getElementById("pf").onsubmit = function (e) {
@@ -200,9 +307,9 @@
     }
 
     app.innerHTML = '<div id="player"></div><div class="controls" id="cb">' +
-      '<a class="btn" id="home">&#8962; Home</a>' + (back ? '<a class="btn" id="bk">&#10229; Back</a>' : "") +
-      '<span class="sp"></span><a class="btn" id="rw">&#8722;10 s</a><a class="btn" id="pp">' + (paused ? "&#9654; Play" : "&#10074;&#10074; Pause") +
-      '</a><a class="btn" id="fw">+10 s</a></div><div class="hot" id="hot"></div>';
+      '<a class="pill glass" id="home">' + ic("home") + 'Home</a>' + (back ? '<a class="pill glass" id="bk">' + ic("back") + 'Back</a>' : "") +
+      '<span class="sp"></span><a class="pill glass" id="rw">' + ic("rw") + '10</a><a class="pill main" id="pp">' +
+      (paused ? ic("play") + "Play" : ic("pause") + "Pause") + '</a><a class="pill glass" id="fw">10' + ic("fw") + '</a></div><div class="hot" id="hot"></div>';
     wireBar();
     var bk = document.getElementById("bk");
     if (bk) bk.onclick = function () { location.href = location.pathname + "?" + back; };
@@ -217,7 +324,7 @@
 
     // a paused film shows its cover picture: a paused player is often just black
     if (paused) app.insertAdjacentHTML("beforeend", (yt ? '<img class="poster" alt="" src="https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg">' : "") +
-      '<div class="badge">&#10074;&#10074; Paused</div>');
+      '<div class="badge"><div class="ring glass">' + ic("pause") + '</div><span>Paused</span></div>');
     function keepInSync(seek) {
       setInterval(function () { if (!paused && Math.abs(cur() - want()) > 2) seek(want()); }, 4000);
     }
@@ -234,7 +341,7 @@
               keepInSync(function (t) { e.target.seekTo(t, true); e.target.playVideo(); });
             },
             onError: function () {
-              document.getElementById("player").outerHTML = '<div class="note" style="margin-top:300px">This video can\'t be played here.</div>';
+              document.getElementById("player").outerHTML = '<div class="note" style="margin-top:40vh">This video can\'t be played here.</div>';
             }
           }
         });
@@ -261,7 +368,7 @@
   serverTime(function () {
     if (q.get("yt") && /^[\w-]{6,20}$/.test(q.get("yt"))) film();
     else if (q.get("src") && /^https:\/\//.test(q.get("src"))) film();
-    else if (q.get("ids") !== null) list('Results for "' + (q.get("q") || "") + '"', q.get("ids").split(",").filter(Boolean).slice(0, 20), q.get("q"));
+    else if (q.get("ids") !== null) list('Results for "' + (q.get("q") || "") + '"', "", q.get("ids").split(",").filter(Boolean).slice(0, 20), q.get("q"));
     else if (q.get("app") === "youtube" || q.get("app") === "trend") chart("trend");
     else if (q.get("app") === "music") chart("music");
     else if (q.get("app") === "link") linkScreen();
