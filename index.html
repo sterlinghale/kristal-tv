@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Kristal TV</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #player, video { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+  #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+         color: #b9c4d0; font: 600 28px/1.4 system-ui, sans-serif; letter-spacing: .04em; text-align: center; }
+</style>
+</head>
+<body>
+<div id="msg">Kristal TV</div>
+<div id="player"></div>
+<script>
+// Kristal TV - one film, the same second on every screen.
+// ?yt=<YouTube id> or ?src=<video file address>, &o=<film second> at unix time &s=<stamp>, &p=1 paused at o.
+(function () {
+  var q = new URLSearchParams(location.search);
+  var yt = q.get("yt"), src = q.get("src");
+  var o = parseFloat(q.get("o") || "0"), s = parseFloat(q.get("s") || "0"), paused = q.get("p") === "1";
+  var msg = document.getElementById("msg");
+  var skew = 0;                       // server clock - this computer's clock, seconds
+  var player = null, video = null;
+
+  function now() { return Date.now() / 1000 + skew; }
+  function want() { return paused || !s ? o : o + (now() - s); }
+
+  // the web server's own clock (Date header): every viewer counts from the same time, even if a PC clock is wrong
+  function serverTime(done) {
+    var t0 = Date.now();
+    fetch(location.pathname + "?clock=" + t0, { method: "HEAD", cache: "no-store" }).then(function (r) {
+      var d = Date.parse(r.headers.get("Date") || "");
+      if (!isNaN(d)) skew = (d + 500 - (t0 + Date.now()) / 2) / 1000;   // header has whole seconds: +0.5 s
+    }).catch(function () {}).then(done);
+  }
+
+  function keepInSync(getT, seek) {
+    setInterval(function () {
+      if (paused) return;
+      var drift = getT() - want();
+      if (Math.abs(drift) > 2) seek(want());
+    }, 4000);
+  }
+
+  function startYouTube() {
+    window.onYouTubeIframeAPIReady = function () {
+      player = new YT.Player("player", {
+        videoId: yt,
+        playerVars: { autoplay: paused ? 0 : 1, start: Math.floor(want()), controls: 1, rel: 0, playsinline: 1,
+                      modestbranding: 1, origin: location.origin },
+        events: {
+          onReady: function (e) {
+            msg.style.display = "none";
+            e.target.seekTo(want(), true);
+            if (paused) e.target.pauseVideo(); else e.target.playVideo();
+            keepInSync(function () { return e.target.getCurrentTime(); },
+                       function (t) { e.target.seekTo(t, true); e.target.playVideo(); });
+          },
+          onError: function (e) {
+            msg.style.display = "flex";
+            msg.textContent = e.data === 101 || e.data === 150 ? "This video can't be played outside YouTube."
+              : "This video can't be played.";
+          }
+        }
+      });
+    };
+    var tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(tag);
+  }
+
+  function startFile() {
+    video = document.createElement("video");
+    video.src = src;
+    video.controls = true;
+    video.playsInline = true;
+    document.body.appendChild(video);
+    video.addEventListener("loadedmetadata", function () {
+      msg.style.display = "none";
+      video.currentTime = want();
+      if (!paused) video.play().catch(function () { video.muted = true; video.play(); });
+      keepInSync(function () { return video.currentTime; }, function (t) { video.currentTime = t; });
+    });
+    video.addEventListener("error", function () { msg.textContent = "This video file can't be played."; });
+  }
+
+  // check from the console: film second now vs the second it should be
+  window.ktv = function () {
+    var t = player && player.getCurrentTime ? player.getCurrentTime() : video ? video.currentTime : null;
+    return { at: t, want: want(), skew: skew };
+  };
+
+  serverTime(function () {
+    if (yt && /^[\w-]{6,20}$/.test(yt)) startYouTube();
+    else if (src && /^https:\/\//.test(src)) startFile();
+  });
+})();
+</script>
+</body>
+</html>
