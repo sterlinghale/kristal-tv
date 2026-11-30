@@ -231,9 +231,9 @@
         if (d.error) { g.outerHTML = '<div class="note">YouTube is busy right now. Try again later.</div>'; return; }
         var items = (d.items || []).filter(function (v) { return v.status && v.status.embeddable !== false; });
         g.innerHTML = items.map(function (v) {
-          var s = v.snippet, th = (s.thumbnails.maxres || s.thumbnails.high || s.thumbnails.medium || s.thumbnails.default).url;
+          var s = v.snippet, th = (s.thumbnails.high || s.thumbnails.medium || s.thumbnails.default).url;
           var live = s.liveBroadcastContent === "live", du = dur(v.contentDetails && v.contentDetails.duration);
-          return '<div class="card" data-id="' + v.id + '"><div class="thumb"><img src="' + esc(th) + '" alt="" loading="lazy">' +
+          return '<div class="card" data-id="' + v.id + '"><div class="thumb"><img src="' + esc(th) + '" alt="">' +
             (live ? '<span class="dur live">LIVE</span>' : du ? '<span class="dur">' + du + "</span>" : "") +
             '</div><div class="t">' + esc(s.title) + '</div><div class="c">' + esc(s.channelTitle) + "</div></div>";
         }).join("");
