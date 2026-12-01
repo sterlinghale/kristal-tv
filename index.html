@@ -585,14 +585,40 @@
 
   // ---------- twitch ----------
   // a channel plays inside Kristal TV, so Home and Back stay on the screen
+  // under the search: who is live right now, most watched first (a list GitHub refreshes every 15 minutes)
+  var TW_LIST = "https://raw.githubusercontent.com/sterlinghale/kristal-tv/twitch-data/twitch.json";
+  var TW_LANGS = [["all", "All"], ["en", "English"], ["tr", "Türkçe"], ["es", "Español"], ["de", "Deutsch"], ["fr", "Français"], ["pt", "Português"], ["ja", "日本語"]];
   function twitchScreen() {
     var picks = ["elraenn", "wtcn", "jahrein", "kaicenat", "ibai", "shroud", "zackrawrr", "lofigirl"];
-    app.innerHTML = bar(false) + '<div class="screen"><div class="paste"><h1>Twitch</h1><p>Type a channel name or paste a Twitch link. Live channels play for everyone here; past videos stay in sync.</p>' +
+    var lg = q.get("lg") || "all";
+    if (!TW_LANGS.some(function (x) { return x[0] === lg; })) lg = "all";
+    app.innerHTML = bar(false) + '<div class="screen"><div class="paste" style="margin-top:2.5rem"><h1>Twitch</h1><p>Type a channel name or paste a Twitch link. Live channels play for everyone here; past videos stay in sync.</p>' +
       '<form class="glass" id="tf">' + ic("link") + '<input id="tu" placeholder="Channel name or twitch.tv link" autocomplete="off"><button type="submit">Watch</button></form>' +
-      '<div class="err" id="tn"></div>' +
-      '<div class="chips">' + picks.map(function (x) { return '<a class="pill glass" data-c="' + x + '">' + x + "</a>"; }).join("") + "</div></div></div>";
+      '<div class="err" id="tn"></div></div>' +
+      '<div id="twl" style="margin-top:2.6rem"><h2>Live now <small>Loading</small></h2><div class="grid">' +
+      new Array(8).join('<div class="card skel"><div class="thumb"></div><div class="t"></div><div class="c"></div></div>') + "</div></div></div>";
     wireBar();
-    [].forEach.call(document.querySelectorAll(".chips a"), function (el) { el.onclick = function () { playLink({ tw: el.getAttribute("data-c") }); }; });
+    function pickChips(el) {
+      el.innerHTML = '<div class="chips">' + picks.map(function (x) { return '<a class="pill glass" data-c="' + x + '">' + x + "</a>"; }).join("") + "</div>";
+      [].forEach.call(el.querySelectorAll(".chips a"), function (a) { a.onclick = function () { playLink({ tw: a.getAttribute("data-c") }); }; });
+    }
+    function k(n) { return n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + "K" : String(n); }
+    getJSON(TW_LIST, 5).then(function (d) {
+      var box = document.getElementById("twl");
+      if (!box) return;
+      var rows = d && d.l && d.l[lg];
+      if (!rows || Date.now() / 1000 - d.t > 6 * 3600) throw 0;      // no list yet, or GitHub stopped refreshing it
+      var ok = rows.filter(function (r) { return /^\w{2,25}$/.test(r[0]) && /^https:\/\/static-cdn\.jtvnw\.net\//.test(r[5]); });
+      box.innerHTML = '<h2>Live now <small>Most watched</small></h2>' +
+        '<div class="chips left">' + TW_LANGS.map(function (x) { return '<a class="pill glass' + (x[0] === lg ? " on" : "") + '" data-l="' + x[0] + '">' + x[1] + "</a>"; }).join("") + "</div>" +
+        (ok.length ? '<div class="grid">' + ok.map(function (r) {
+          return '<div class="card" data-c="' + r[0] + '"><div class="thumb"><img loading="lazy" alt="" src="' + esc(r[5] + "?t=" + d.t) + '">' +
+            '<span class="dur live">LIVE · ' + k(r[4]) + "</span></div>" +
+            '<div class="t">' + esc(r[2] || r[1]) + '</div><div class="c">' + esc(r[1] + (r[3] ? " · " + r[3] : "")) + "</div></div>";
+        }).join("") + "</div>" : '<p class="note">Nobody is live in this language right now.</p>');
+      [].forEach.call(box.querySelectorAll("[data-l]"), function (a) { a.onclick = function () { go({ app: "twitch", lg: a.getAttribute("data-l") }); }; });
+      [].forEach.call(box.querySelectorAll(".card[data-c]"), function (a) { a.onclick = function () { playLink({ tw: a.getAttribute("data-c").toLowerCase() }); }; });
+    }).catch(function () { var box = document.getElementById("twl"); if (box) pickChips(box); });
     document.getElementById("tf").onsubmit = function (e) {
       e.preventDefault();
       var u = document.getElementById("tu").value.trim(), p = linkParams(u);
@@ -1411,6 +1437,23 @@
 
   // check from the console: film second now vs the second it should be
   window.ktv = function () { return { at: player && player.getCurrentTime ? player.getCurrentTime() : video ? video.currentTime : ext ? ext.now() : null, skew: skew }; };
+
+  // a viewer may keep an old copy of this page for 10 minutes: every few minutes ask for version.txt and,
+  // when it names a newer build, fetch the page fresh and reload in place (same address, so the screen and film stay)
+  var BUILD = "2026-12-01b";
+  function checkBuild() {
+    fetch("version.txt?" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
+      v = v.trim();
+      if (!/^[\w.-]{4,30}$/.test(v) || v === BUILD) return;
+      var t = {};
+      try { t = JSON.parse(localStorage.getItem("ktv_upd") || "{}"); } catch (e) {}
+      if (t.v === v && Date.now() - t.at < 30 * 60000) return;       // tried this build already: no reload loop
+      try { localStorage.setItem("ktv_upd", JSON.stringify({ v: v, at: Date.now() })); } catch (e) {}
+      fetch(location.href, { cache: "reload" }).then(function () { location.reload(); }, function () {});
+    }, function () {});
+  }
+  setTimeout(checkBuild, 20000);
+  setInterval(checkBuild, 5 * 60000);
 
   var isFilm = ["yt", "src", "vm", "sc", "ia", "tw", "tv"].some(function (k) { return q.get(k); });
   serverTime(function () {
