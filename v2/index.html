@@ -235,6 +235,15 @@
   .live { background: #e11d48; color: #fff; padding: .2rem .6rem; border-radius: .4rem; font-size: .75rem; font-weight: 700; letter-spacing: .1em; }
   .sync { display: inline-flex; align-items: center; gap: .45rem; }
   .sync i { width: .45rem; height: .45rem; border-radius: 50%; background: #34d399; }
+
+  /* joining: a calm cover until the film really plays, never a black screen */
+  .cover { position: fixed; inset: 0; z-index: 8; background: #05070c; display: grid; place-items: center; transition: opacity .7s; overflow: hidden; }
+  .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(18px) brightness(.45); transform: scale(1.1); }
+  .cover.gone { opacity: 0; pointer-events: none; }
+  .cv-in { position: relative; text-align: center; color: var(--dim); letter-spacing: .24em; text-transform: uppercase; font-size: .8rem; }
+  .spin { width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .15); border-top-color: #f2f5fa;
+          margin: 0 auto 1.1rem; animation: rot .9s linear infinite; }
+  @keyframes rot { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
@@ -596,6 +605,18 @@
     document.getElementById("veil").onclick = show;
     show();
 
+    var cov = document.createElement("div");
+    cov.className = "cover";
+    cov.innerHTML = (yt ? '<img alt="" src="https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg">' : "") +
+      '<div class="cv-in"><div class="spin"></div>Joining in sync</div>';
+    app.appendChild(cov);
+    function ready() {
+      if (!cov.parentNode) return;
+      cov.classList.add("gone");
+      setTimeout(function () { if (cov.parentNode) cov.parentNode.removeChild(cov); }, 800);
+    }
+    setTimeout(ready, 12000);                                    // never stay on the cover
+
     // a paused film shows its cover picture: a paused player is often just black
     if (paused) app.insertAdjacentHTML("beforeend", (yt ? '<img class="poster" alt="" src="https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg">' : "") +
       '<div class="badge"><div class="ring glass">' + ic("pause") + '</div><span>Paused</span></div>');
@@ -611,10 +632,12 @@
           events: {
             onReady: function (e) {
               e.target.seekTo(want(), true);
-              if (paused) e.target.pauseVideo(); else e.target.playVideo();
+              if (paused) { e.target.pauseVideo(); ready(); } else e.target.playVideo();
               keepInSync(function (t) { e.target.seekTo(t, true); e.target.playVideo(); });
             },
+            onStateChange: function (e) { if (e.data !== -1 && e.data !== 3) ready(); },   // playing, paused or cued: the picture is up
             onError: function () {
+              ready();
               document.getElementById("player").outerHTML = '<div class="note" style="margin-top:40vh">This video can\'t be played here.</div>';
             }
           }
@@ -627,7 +650,9 @@
       video = document.createElement("video");
       video.playsInline = true;
       document.getElementById("player").replaceWith(video);
+      video.addEventListener("playing", ready);
       video.addEventListener("error", function () {
+        ready();
         video.outerHTML = '<div class="note" style="margin-top:40vh">This video can\'t be played. Check that the link is shared with anyone.</div>';
       });
       if (/\.m3u8(\?|#|$)/i.test(src) && !video.canPlayType("application/vnd.apple.mpegurl")) {
@@ -638,6 +663,7 @@
       } else video.src = src;
       video.addEventListener("loadedmetadata", function () {
         video.currentTime = want();
+        if (paused) ready();
         if (!paused) video.play().catch(function () { video.muted = true; video.play(); });
         keepInSync(function (t) { video.currentTime = t; });
       });
