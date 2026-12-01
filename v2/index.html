@@ -110,7 +110,10 @@
   .paste .err { color: #fda4af; margin-top: 1rem; min-height: 1.4em; }
 
   /* player */
-  #player, video { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+  /* the picture always fills the whole screen: no black side or top bands, whatever the screen's shape */
+  #player { position: fixed; left: 50%; top: 50%; width: max(100vw, 177.78vh); height: max(100vh, 56.25vw);
+            transform: translate(-50%, -50%); border: 0; background: #000; }
+  video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; background: #000; }
   .controls { position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: .7rem; padding: 1.2rem 1.6rem 3rem;
               background: linear-gradient(#05070c 0, #05070c 52%, rgba(5, 7, 12, 0)); z-index: 6; transition: opacity .5s, transform .5s; }
   .controls.hide { opacity: 0; transform: translateY(-.6rem); pointer-events: none; }
