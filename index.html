@@ -1094,8 +1094,170 @@
       }, function () { ready(); fail("SoundCloud is not answering."); });
     }
 
+    // Drive's own player: when the file can't be played here. It runs on each screen by itself,
+    // so our sync controls step aside and the veil lets clicks through.
+    function drivePlayer(id) {
+      var fr = document.createElement("iframe");
+      fr.id = "player";
+      fr.allow = "autoplay; fullscreen";
+      fr.src = "https://drive.google.com/file/d/" + id + "/preview";
+      document.getElementById("player").replaceWith(fr);
+      video = null;
+      ext = null;
+      document.getElementById("veil").style.display = "none";
+      document.getElementById("pl").innerHTML = '<div class="pl-top"><a class="pill glass" id="home">' + ic("home") + "Home</a>" +
+        '<div class="pl-title"><b>Google Drive</b><span>Drive\'s own player: press play on each screen together</span></div></div>';
+      wireBar();
+    }
+
+    // an MPEG-TS film (often named .mp4: a TV recording): the browser can't open it by itself, so mpegts.js
+    // plays it. A TS file has no index, so a second is found from the file's own clock: the bytes per second
+    // give a first guess, the timestamp read there gives the exact second, and every screen lands together.
+    function tsTime(buf, last) {
+      var d = new Uint8Array(buf), i = 0, v = null, a = null, best = null;
+      while (i < d.length && !(d[i] === 0x47 && (i + 188 >= d.length || d[i + 188] === 0x47))) i++;
+      for (; i + 188 <= d.length; i += 188) {
+        if (d[i] !== 0x47 || !(d[i + 1] & 0x40)) continue;
+        var af = (d[i + 3] >> 4) & 3, x = i + 4;
+        if (af === 2) continue;
+        if (af === 3) x += 1 + d[x];
+        if (x + 14 > i + 188 || d[x] || d[x + 1] || d[x + 2] !== 1 || !(d[x + 7] & 0x80)) continue;
+        var sid = d[x + 3], p = x + 9 + ((d[x + 7] & 0xC0) === 0xC0 ? 5 : 0);     // DTS when there is one
+        var t = (d[p] & 0x0E) * 536870912 + d[p + 1] * 4194304 + (d[p + 2] & 0xFE) * 16384 + d[p + 3] * 128 + (d[p + 4] >> 1);
+        if (sid >= 0xE0 && sid <= 0xEF) { if (last) best = best === null ? t : Math.max(best, t); else if (v === null) v = t; }
+        else if ((sid >= 0xC0 && sid <= 0xDF) || sid === 0xBD) { if (!last && a === null) a = t; }
+        if (!last && v !== null && a !== null) break;
+      }
+      if (last) return best;
+      return v === null ? a : a === null ? v : Math.min(v, a);
+    }
+    function tsFilm(u, driveId) {
+      var v = document.createElement("video"), mp = null, size = 0, t0 = 0, bps = 0, base = 0, last = 1, jumped = 0, restarted = 0;
+      v.playsInline = true;
+      v.id = "player";
+      document.getElementById("player").replaceWith(v);
+      function rng(a, b) {
+        return fetch(u, { headers: { Range: "bytes=" + a + "-" + b } }).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); });
+      }
+      function secs(t) { var s = (t - t0) / 90000; return s < -60 ? s + 8589934592 / 90000 : s; }   // the 33-bit clock wraps
+      function giveUp() { ready(); if (mp) { try { mp.destroy(); } catch (e) {} mp = null; } if (driveId) drivePlayer(driveId); else { ready(); fail("This video can't be played here."); } }
+      ext = { d: 0, playing: false, title: "", sub: "",
+        now: function () { return base + v.currentTime; },
+        base: function () { return 0; },
+        track: function (t) { return t === undefined ? ext.now() : t; },
+        play: function () { v.play().catch(function () {}); },
+        vol: function (x, m) { v.volume = x / 100; v.muted = m; },
+        sync: function (w) {
+          var d = ext.now() - w, r = 1, t = Date.now();
+          if (Math.abs(d) > 1.5) {
+            if (t - jumped < 6000) return;
+            jumped = t;
+            var rel = w + 0.2 - base, b = v.buffered, ok = false;
+            for (var i = 0; i < b.length; i++) if (rel >= b.start(i) && rel < b.end(i) - 1) ok = true;
+            if (ok) v.currentTime = rel;
+            else if (t - restarted > 15000) { restarted = t; open(w + 3).catch(function () {}); }     // it takes a moment to start again
+          } else if (Math.abs(d) > 0.25) r = d < 0 ? 1.1 : 0.9;
+          if (r !== last) { v.playbackRate = r; last = r; }
+        } };
+      v.addEventListener("playing", function () { ext.playing = true; ready(); });
+      v.addEventListener("pause", function () { ext.playing = false; });
+      v.addEventListener("waiting", function () { ext.playing = false; });
+      v.addEventListener("ended", function () { ext.playing = false; });
+      // start reading the file at the second t: a little before it, so the picture is there when the second comes
+      function open(t) {
+        var off = Math.max(0, Math.floor(Math.max(0, t - 1.5) * bps / 188) * 188);
+        function at(o) { return rng(o, o + 1500 * 188).then(function (b) { var x = tsTime(b); if (x === null) throw 0; return secs(x); }); }
+        return at(off).then(function (s) {
+          if (off && Math.abs(s - (t - 1.5)) > 4) {           // the bitrate changes along a film: one more step
+            off = Math.max(0, off + Math.floor((t - 1.5 - s) * bps / 188) * 188);
+            return at(off);
+          }
+          return s;
+        }).then(function (s) {
+          var from = off;
+          class Part extends mpegts.BaseLoader {        // the file as if it began at byte "from"
+            constructor() { super("kristal-ts"); this._needStash = true; }
+            open(ds, range) {
+              var me = this, got = 0, a = from + range.from;
+              me._ac = new AbortController();
+              me._stop = false;
+              me._status = mpegts.LoaderStatus.kConnecting;
+              fetch(u, { headers: { Range: "bytes=" + a + "-" + (range.to >= 0 ? from + range.to : "") }, signal: me._ac.signal }).then(function (r) {
+                if (!r.ok) throw new Error("HTTP " + r.status);
+                var n = +r.headers.get("content-length");
+                if (n && me._onContentLengthKnown) me._onContentLengthKnown(n);
+                var rd = r.body.getReader();
+                me._status = mpegts.LoaderStatus.kBuffering;
+                function pump() {
+                  return rd.read().then(function (x) {
+                    if (me._stop) return;
+                    if (x.done) { me._status = mpegts.LoaderStatus.kComplete; if (me._onComplete) me._onComplete(range.from, range.from + got - 1); return; }
+                    var c = x.value, at0 = range.from + got;
+                    got += c.byteLength;
+                    if (me._onDataArrival) me._onDataArrival(c.buffer.slice(c.byteOffset, c.byteOffset + c.byteLength), at0, got);
+                    return pump();
+                  });
+                }
+                return pump();
+              }).catch(function (e) {
+                if (me._stop) return;
+                me._status = mpegts.LoaderStatus.kError;
+                if (me._onError) me._onError(mpegts.LoaderErrors.EXCEPTION, { code: -1, msg: String(e) });
+              });
+            }
+            abort() { this._stop = true; try { this._ac.abort(); } catch (e) {} this._status = mpegts.LoaderStatus.kComplete; }
+          }
+          if (mp) { try { mp.destroy(); } catch (e) {} }
+          base = s;
+          mp = mpegts.createPlayer({ type: "mpegts", isLive: false, url: u },
+            { customLoader: Part, enableWorker: false, lazyLoad: true, lazyLoadMaxDuration: 120, lazyLoadRecoverDuration: 60,
+              autoCleanupSourceBuffer: true, autoCleanupMaxBackwardDuration: 60, autoCleanupMinBackwardDuration: 30 });
+          mp.on(mpegts.Events.ERROR, function () { if (!ext.playing && !v.currentTime) giveUp(); });
+          mp.attachMediaElement(v);
+          mp.load();
+          v.addEventListener("loadedmetadata", function first() {
+            v.removeEventListener("loadedmetadata", first);
+            var rel = want() - base;
+            if (rel > 0.3 && v.buffered.length && rel < v.buffered.end(0) - 0.5) v.currentTime = rel;
+          });
+          if (paused) { v.pause(); ready(); }
+          else v.play().catch(function () { v.muted = true; v.play().catch(function () {}); });
+        });
+      }
+      loadScript("https://cdn.jsdelivr.net/npm/mpegts.js@1.8.2/dist/mpegts.min.js", function () {
+        if (!window.mpegts || !mpegts.getFeatureList().msePlayback) return giveUp();
+        (driveId ? fetch("https://www.googleapis.com/drive/v3/files/" + driveId + "?fields=size&key=" + KEY).then(function (r) { return r.json(); }).then(function (j) { return +j.size; })
+                 : fetch(u, { method: "HEAD" }).then(function (r) { return +r.headers.get("content-length"); }))
+          .then(function (n) { size = n; if (!size) throw 0; return rng(0, 1500 * 188); })
+          .then(function (b) {
+            t0 = tsTime(b);
+            if (t0 === null) throw 0;
+            var e = Math.max(0, Math.floor((size - 12000 * 188) / 188) * 188);
+            return rng(e, size - 1);
+          }).then(function (b) {
+            var tl = tsTime(b, true);
+            if (tl === null) throw 0;
+            ext.d = secs(tl);
+            if (ext.d < 10) throw 0;
+            bps = size / ext.d;
+            return open(want());
+          }).then(function () { keepInSync(); }).catch(giveUp);
+      }, giveUp);
+    }
+
     // a video or music file (also Drive, Dropbox, an Internet Archive film, a live .m3u8 stream)
-    function startVideo(u) {
+    function startVideo(u, looked) {
+      var dv0 = /drive\.usercontent\.google\.com\/download\?id=([\w-]+)/.exec(u);
+      if (!looked && (dv0 || /\.ts(\?|#|$)/i.test(u))) {        // a TV recording (MPEG-TS) needs its own player
+        // a Drive file is read through the Drive API: its download link refuses a page's own requests
+        var api = dv0 ? "https://www.googleapis.com/drive/v3/files/" + dv0[1] + "?alt=media&key=" + KEY : u;
+        fetch(api, { headers: { Range: "bytes=0-375" } }).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) {
+          var d = new Uint8Array(b);
+          if (d.length > 188 && d[0] === 0x47 && d[188] === 0x47) tsFilm(api, dv0 && dv0[1]);
+          else startVideo(u, true);
+        }).catch(function () { startVideo(u, true); });
+        return;
+      }
       video = document.createElement("video");
       video.playsInline = true;
       document.getElementById("player").replaceWith(video);
@@ -1110,18 +1272,9 @@
         ready();
         var dv = /drive\.usercontent\.google\.com\/download\?id=([\w-]+)/.exec(u);
         if (dv) {
-          // Drive would not hand the file over (big or busy file, download warning): Drive's own player instead.
-          // It runs on each screen by itself, so our sync controls step aside and the veil lets clicks through.
-          var fr = document.createElement("iframe");
-          fr.id = "player";
-          fr.allow = "autoplay; fullscreen";
-          fr.src = "https://drive.google.com/file/d/" + dv[1] + "/preview";
-          video.replaceWith(fr);
-          video = null;
-          document.getElementById("veil").style.display = "none";
-          document.getElementById("pl").innerHTML = '<div class="pl-top"><a class="pill glass" id="home">' + ic("home") + "Home</a>" +
-            '<div class="pl-title"><b>Google Drive</b><span>Drive\'s own player: press play on each screen together</span></div></div>';
-          wireBar();
+          // Drive would not hand the file over (big or busy file, download warning): Drive's own player instead
+          video.id = "player";
+          drivePlayer(dv[1]);
           return;
         }
         video.outerHTML = '<div class="note" style="margin-top:40vh">This video can\'t be played. Check that the link is shared with anyone.</div>';
