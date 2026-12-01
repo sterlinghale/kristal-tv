@@ -120,7 +120,7 @@
   .hot { position: fixed; top: 0; left: 0; right: 0; height: 7rem; z-index: 7; }
   .controls:not(.hide) + .hot { display: none; }
   .poster { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.55) saturate(1.1); z-index: 4; pointer-events: none; }
-  .badge { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; pointer-events: none; text-align: center; }
+  .badge { position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 5; pointer-events: none; text-align: center; }
   .badge .ring { width: 6rem; height: 6rem; border-radius: 50%; display: grid; place-items: center; margin: 0 auto .9rem; }
   .badge .ring svg { width: 2.6rem; height: 2.6rem; }
   .badge span { font: 500 .85rem Inter, sans-serif; letter-spacing: .25em; text-transform: uppercase; color: var(--dim); }
@@ -132,7 +132,8 @@
   .nav .pill { height: 2.4rem; padding: 0 1.05rem; background: transparent; border: 1px solid transparent; color: var(--dim); font-weight: 600; }
   .nav .pill:hover { color: var(--text); background: var(--glass); }
   .nav .pill.on { background: #f2f5fa; color: #06121e; }
-  .bar.over { background: linear-gradient(rgba(5, 7, 12, .8), rgba(5, 7, 12, 0)); }
+  .bar.over { background: linear-gradient(rgba(5, 7, 12, .8), rgba(5, 7, 12, 0)); transition: background .3s; }
+  .bar.over.solid { background: rgba(5, 7, 12, .94); }
 
   .stage { position: fixed; inset: 0; overflow-y: auto; scrollbar-width: none; }
   .stage::-webkit-scrollbar { display: none; }
@@ -193,6 +194,47 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition: none !important; }
   }
+
+  /* player 2: title on top, progress and transport at the bottom */
+  .veil { position: fixed; inset: 0; z-index: 5; }
+  .pl-top, .pl-bot { position: fixed; left: 0; right: 0; z-index: 6; transition: opacity .5s, transform .5s; }
+  .pl-top { top: 0; display: flex; align-items: center; gap: .7rem; padding: 1.2rem 1.8rem 3.6rem;
+            background: linear-gradient(#05070c 0, rgba(5, 7, 12, .93) 45%, rgba(5, 7, 12, 0)); }
+  .pl-top .pill { background: rgba(20, 24, 32, .6); }
+  .pl-title { margin-left: .5rem; min-width: 0; flex: 1; }
+  .pl-title b { display: block; font: 600 1.15rem/1.2 Outfit, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl-title span { color: var(--dim); font-size: .8rem; }
+  .pl-bot { bottom: 0; padding: 4.4rem 2rem 1.3rem; background: linear-gradient(rgba(5, 7, 12, 0), rgba(5, 7, 12, .93) 55%, #05070c); }
+  .pl.hide .pl-top { opacity: 0; transform: translateY(-.8rem); pointer-events: none; }
+  .pl.hide .pl-bot { opacity: 0; transform: translateY(.8rem); pointer-events: none; }
+  .seek { position: relative; height: .32rem; border-radius: 1rem; background: rgba(255, 255, 255, .18); cursor: pointer; transition: height .2s; }
+  .seek::before { content: ""; position: absolute; inset: -.7rem 0; }
+  .seek:hover { height: .5rem; }
+  .seek .buf, .seek .done { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; }
+  .seek .buf { background: rgba(255, 255, 255, .26); }
+  .seek .done { background: #f2f5fa; }
+  .seek .knob { position: absolute; top: 50%; width: 1rem; height: 1rem; border-radius: 50%; background: #fff; transform: translate(-50%, -50%) scale(.8);
+                box-shadow: 0 2px 8px rgba(0, 0, 0, .6); transition: transform .2s; }
+  .seek:hover .knob { transform: translate(-50%, -50%) scale(1.1); }
+  .times { display: flex; justify-content: space-between; font-size: .8rem; color: var(--dim); margin-top: .55rem; font-variant-numeric: tabular-nums; }
+  .pl-ctl { position: relative; display: flex; align-items: center; justify-content: center; gap: 1.3rem; margin-top: .2rem; }
+  .round { width: 3rem; height: 3rem; border-radius: 50%; display: grid; place-items: center; cursor: pointer; transition: transform .15s, background .2s; position: relative; }
+  .round:hover { transform: scale(1.08); }
+  .round:active { transform: scale(.94); }
+  .round svg { width: 1.45rem; height: 1.45rem; }
+  .round small { position: absolute; font-size: .55rem; font-weight: 700; top: 55%; }
+  .round.big { width: 4.1rem; height: 4.1rem; background: #f2f5fa; color: #06121e; }
+  .round.big svg { width: 2rem; height: 2rem; }
+  .pl-side { position: absolute; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: .7rem; }
+  .pl-side.l { left: 0; color: var(--dim); font-size: .8rem; letter-spacing: .08em; }
+  .pl-side.r { right: 0; }
+  .vol { -webkit-appearance: none; appearance: none; width: 7rem; height: .3rem; border-radius: 1rem; cursor: pointer; outline: none;
+         background: linear-gradient(90deg, #f2f5fa var(--v, 100%), rgba(255, 255, 255, .2) var(--v, 100%)); }
+  .vol::-webkit-slider-thumb { -webkit-appearance: none; width: .95rem; height: .95rem; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
+  .vol::-moz-range-thumb { width: .95rem; height: .95rem; border: 0; border-radius: 50%; background: #fff; }
+  .live { background: #e11d48; color: #fff; padding: .2rem .6rem; border-radius: .4rem; font-size: .75rem; font-weight: 700; letter-spacing: .1em; }
+  .sync { display: inline-flex; align-items: center; gap: .45rem; }
+  .sync i { width: .45rem; height: .45rem; border-radius: 50%; background: #34d399; }
 </style>
 </head>
 <body>
@@ -217,6 +259,8 @@
     search: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
     rw: "M11.99 5V1l-5 5 5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6h-2c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z",
     globe: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.08 16zm2.95-8H5.08a7.99 7.99 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z",
+    vol: "M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.48 4.48 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06A9 9 0 0 0 14 3.23z",
+    mute: "M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12a9 9 0 0 0-7-8.77v2.06A7 7 0 0 1 19 12zM4.27 3 3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a9 9 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4 9.91 6.09 12 8.18V4z",
     fw: "M12 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z"
   };
   function ic(n) { return '<svg viewBox="0 0 24 24"><path d="' + I[n] + '"/></svg>'; }
@@ -293,6 +337,7 @@
       }).join("") + '</div><div class="row-t rise" id="trt" style="--d:' + (d0 + .4).toFixed(2) + 's">Trending now</div>' +
       '<div class="strip rise" id="st" style="--d:' + (d0 + .45).toFixed(2) + 's">' + sk + "</div></div></div>" + bar(false, "", true);
     wireBar();
+    document.querySelector(".stage").onscroll = function () { document.querySelector(".bar").classList.toggle("solid", this.scrollTop > 30); };
     [].forEach.call(document.querySelectorAll(".app"), function (el) {
       el.onclick = function () {
         var a = el.getAttribute("data-a");
@@ -481,20 +526,74 @@
       go(p);
     }
 
-    app.innerHTML = '<div id="player"></div><div class="controls" id="cb">' +
-      '<a class="pill glass" id="home">' + ic("home") + 'Home</a>' + (back ? '<a class="pill glass" id="bk">' + ic("back") + 'Back</a>' : "") +
-      '<span class="sp"></span><a class="pill glass" id="rw">' + ic("rw") + '10</a><a class="pill main" id="pp">' +
-      (paused ? ic("play") + "Play" : ic("pause") + "Pause") + '</a><a class="pill glass" id="fw">10' + ic("fw") + '</a></div><div class="hot" id="hot"></div>';
+    var name = yt ? "" : decodeURIComponent((src.split("?")[0].split("/").pop() || "Video").replace(/\+/g, " "));
+    app.innerHTML = '<div id="player"></div><div class="veil" id="veil"></div><div class="pl" id="pl">' +
+      '<div class="pl-top"><a class="pill glass" id="home">' + ic("home") + "Home</a>" + (back ? '<a class="pill glass" id="bk">' + ic("back") + "Back</a>" : "") +
+      '<div class="pl-title"><b id="ttl">' + esc(name) + '</b><span id="sub"></span></div></div>' +
+      '<div class="pl-bot"><div class="seek" id="sk"><div class="buf" id="sb"></div><div class="done" id="sd"></div><div class="knob" id="kn"></div></div>' +
+      '<div class="times"><span id="tc">0:00</span><span id="tt"></span></div>' +
+      '<div class="pl-ctl"><div class="pl-side l"><span class="sync"><i></i>In sync for everyone</span></div>' +
+      '<a class="round glass" id="rw">' + ic("rw") + "<small>10</small></a>" +
+      '<a class="round big" id="pp">' + (paused ? ic("play") : ic("pause")) + "</a>" +
+      '<a class="round glass" id="fw">' + ic("fw") + "<small>10</small></a>" +
+      '<div class="pl-side r"><span class="live" id="lv" style="display:none">LIVE</span><a class="round glass" id="mu">' + ic("vol") + '</a><input type="range" class="vol" id="vl" min="0" max="100" value="100" aria-label="Volume"></div></div></div></div>';
     wireBar();
     var bk = document.getElementById("bk");
     if (bk) bk.onclick = function () { location.href = location.pathname + "?" + back; };
     document.getElementById("pp").onclick = function () { moveTo(paused ? o : cur(), !paused); };
     document.getElementById("rw").onclick = function () { moveTo(cur() - 10, paused); };
     document.getElementById("fw").onclick = function () { moveTo(cur() + 10, paused); };
-    var cb = document.getElementById("cb"), timer = 0;
-    function show() { cb.classList.remove("hide"); clearTimeout(timer); timer = setTimeout(function () { cb.classList.add("hide"); }, 4000); }
+    // sound is each viewer's own: it does not change the address
+    var mu = document.getElementById("mu"), vl = document.getElementById("vl");
+    function setSound(v, m) {
+      if (player && player.setVolume) { player.setVolume(v); if (m) player.mute(); else player.unMute(); }
+      else if (video) { video.volume = v / 100; video.muted = m; }
+      mu.innerHTML = ic(m || !v ? "mute" : "vol");
+      vl.value = m ? 0 : v;
+      vl.style.setProperty("--v", (m ? 0 : v) + "%");
+    }
+    var vol = 100, muted = false;
+    mu.onclick = function () { muted = !muted; setSound(vol, muted); };
+    vl.oninput = function () { vol = +vl.value; muted = vol === 0; setSound(vol, muted); show(); };
+    vl.style.setProperty("--v", "100%");
+    function total() {
+      var d = player && player.getDuration ? player.getDuration() : video ? video.duration : 0;
+      return isFinite(d) ? d : 0;
+    }
+    function clock(t) {
+      t = Math.max(0, Math.floor(t));
+      var h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, x = t % 60;
+      return (h ? h + ":" + (m < 10 ? "0" : "") : "") + m + ":" + (x < 10 ? "0" : "") + x;
+    }
+    // a click on the bar moves the film for everyone
+    document.getElementById("sk").onclick = function (e) {
+      var d = total(), rc = this.getBoundingClientRect();
+      if (d) moveTo(Math.min(1, Math.max(0, (e.clientX - rc.left) / rc.width)) * d, paused);
+    };
+    setInterval(function () {
+      var d = total(), t = paused ? o : cur(), live = yt && player && player.getVideoData && player.getVideoData().isLive;
+      document.getElementById("lv").style.display = live || (video && d === 0 && video.readyState) ? "" : "none";
+      document.getElementById("sk").style.visibility = d && !live ? "" : "hidden";
+      document.getElementById("tc").textContent = clock(t);
+      document.getElementById("tt").textContent = d && !live ? clock(d) : "";
+      var f = d ? Math.min(1, t / d) : 0, b = 0;
+      if (player && player.getVideoLoadedFraction) b = player.getVideoLoadedFraction();
+      else if (video && video.buffered.length && d) b = video.buffered.end(video.buffered.length - 1) / d;
+      document.getElementById("sd").style.width = document.getElementById("kn").style.left = (f * 100).toFixed(2) + "%";
+      document.getElementById("sb").style.width = (b * 100).toFixed(2) + "%";
+      if (player && player.getVideoData && !document.getElementById("ttl").textContent) {
+        var vd = player.getVideoData();
+        if (vd.title) { document.getElementById("ttl").textContent = vd.title; document.getElementById("sub").textContent = vd.author || ""; }
+      }
+    }, 250);
+    var pl = document.getElementById("pl"), timer = 0;
+    function show() {
+      pl.classList.remove("hide");
+      clearTimeout(timer);
+      if (!paused) timer = setTimeout(function () { pl.classList.add("hide"); }, 4000);   // a paused film keeps its controls
+    }
     document.addEventListener("mousemove", show);
-    document.getElementById("hot").addEventListener("mouseenter", show);
+    document.getElementById("veil").onclick = show;
     show();
 
     // a paused film shows its cover picture: a paused player is often just black
