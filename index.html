@@ -7,8 +7,11 @@
 <title>Kristal TV</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@300;500;600&display=swap" rel="stylesheet">
+<meta name="color-scheme" content="dark">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@300;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
+  @view-transition { navigation: auto; }              /* newer browsers: the next screen fades in over the last one */
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .25s; }
   :root {
     --ink: #05070c; --text: #f2f5fa; --dim: #98a3b3; --faint: #5d6878;
     --glass: rgba(255, 255, 255, .06); --glass2: rgba(255, 255, 255, .11); --edge: rgba(255, 255, 255, .10);
@@ -330,11 +333,29 @@
   // a click opens the next screen for everyone: built at click time, so a film starts from this very second
   function go(params) { location.href = location.pathname + "?" + new URLSearchParams(params).toString(); }
   function here() { return location.search.replace(/^\?/, ""); }
+  // lists are kept for a few minutes: the next screen shows at once, and YouTube's daily quota lasts longer
+  function getJSON(url, minutes) {
+    var k = "c:" + url, c = null;
+    try { c = JSON.parse(localStorage.getItem(k) || "null"); } catch (e) {}
+    if (c && Date.now() - c.at < minutes * 60000) return Promise.resolve(c.d);
+    return fetch(url).then(function (r) { return r.json(); }).then(function (d) {
+      if (d && !d.error) {
+        try { localStorage.setItem(k, JSON.stringify({ at: Date.now(), d: d })); }
+        catch (e) { try { Object.keys(localStorage).forEach(function (x) { if (x.indexOf("c:") === 0) localStorage.removeItem(x); }); } catch (e2) {} }
+      }
+      return d;
+    });
+  }
 
   // shared clock: the server's Date header only has whole seconds, so ask a few times and catch the moment its
   // second ticks over - that edge pins the clock to ~0.1 s on every screen (one ask alone is off by up to 0.5 s)
-  function serverTime(done) {
-    var S = [], fin = false;
+  // the last measure is kept (a computer clock drifts slowly), so a new screen opens at once and measures again in
+  // the background; only a film on a screen that never measured waits for it
+  function serverTime(done, mustWait) {
+    var S = [], fin = false, kept = null;
+    try { kept = JSON.parse(localStorage.getItem("ktv_skew") || "null"); } catch (e) {}
+    if (kept && Date.now() - kept.at < 3600000) { skew = kept.v; mustWait = false; }
+    if (!mustWait) { done(); done = function () {}; }
     function finish() {
       if (fin) return;
       fin = true;
@@ -342,8 +363,10 @@
       for (var i = 1; i < S.length; ++i)
         if (S[i].d > S[i - 1].d && (!best || S[i].m - S[i - 1].m < best.w))
           best = { w: S[i].m - S[i - 1].m, at: (S[i].m + S[i - 1].m) / 2, d: S[i].d };   // tick between the two asks
-      if (best) skew = (best.d - best.at) / 1000;
-      else if (S.length) skew = (S[0].d + 500 - S[0].m) / 1000;
+      if (best) {
+        skew = (best.d - best.at) / 1000;
+        try { localStorage.setItem("ktv_skew", JSON.stringify({ v: skew, at: Date.now() })); } catch (e) {}
+      } else if (S.length && !kept) skew = (S[0].d + 500 - S[0].m) / 1000;
       done();
     }
     function ask(k) {
@@ -426,8 +449,7 @@
     [].forEach.call(document.querySelectorAll(".app"), function (el) {
       el.onclick = function () { openApp(el.getAttribute("data-a")); };
     });
-    fetch(API + "videos?part=snippet,status,contentDetails&chart=mostPopular&maxResults=15&regionCode=" + region() + "&key=" + KEY)
-      .then(function (r) { return r.json(); })
+    getJSON(API + "videos?part=snippet,status,contentDetails&chart=mostPopular&maxResults=15&regionCode=" + region() + "&key=" + KEY, 20)
       .then(function (d) {
         var items = (d.items || []).filter(function (v) { return v.status && v.status.embeddable !== false; });
         if (!items.length) {
@@ -494,7 +516,7 @@
       '</h2><div class="grid" id="g">' + sk + '</div></div>';
     wireBar();
     if (!ids.length) { document.getElementById("g").outerHTML = '<div class="note">Nothing found. Try other words.</div>'; return; }
-    fetch(API + "videos?part=snippet,status,contentDetails&id=" + ids.join(",") + "&key=" + KEY).then(function (r) { return r.json(); })
+    getJSON(API + "videos?part=snippet,status,contentDetails&id=" + ids.join(",") + "&key=" + KEY, 30)
       .then(function (d) {
         var g = document.getElementById("g");
         if (d.error) { g.outerHTML = '<div class="note">YouTube is busy right now. Try again later.</div>'; return; }
@@ -518,8 +540,7 @@
     if (!text) return;
     var asLink = idFrom(text);
     if (asLink) return play(asLink, 0, false);
-    fetch(API + "search?part=id&type=video&videoEmbeddable=true&maxResults=16&q=" + encodeURIComponent(text) + "&key=" + KEY)
-      .then(function (r) { return r.json(); })
+    getJSON(API + "search?part=id&type=video&videoEmbeddable=true&maxResults=16&q=" + encodeURIComponent(text) + "&key=" + KEY, 60)
       .then(function (d) {
         var ids = (d.items || []).map(function (i) { return i.id.videoId; }).filter(Boolean);
         go({ q: text, ids: ids.join(",") });
@@ -529,7 +550,7 @@
   function chart(kind) {
     var url = API + "videos?part=id&chart=mostPopular&maxResults=16&regionCode=" + region() + "&key=" + KEY +
       (kind === "music" ? "&videoCategoryId=10" : "");
-    fetch(url).then(function (r) { return r.json(); }).then(function (d) {
+    getJSON(url, 20).then(function (d) {
       list(kind === "music" ? "Popular music" : "Trending now", region(), (d.items || []).map(function (i) { return i.id; }), "");
     });
   }
@@ -1156,6 +1177,7 @@
   // check from the console: film second now vs the second it should be
   window.ktv = function () { return { at: player && player.getCurrentTime ? player.getCurrentTime() : video ? video.currentTime : ext ? ext.now() : null, skew: skew }; };
 
+  var isFilm = ["yt", "src", "vm", "sc", "ia"].some(function (k) { return q.get(k); });
   serverTime(function () {
     if (q.get("yt") && /^[\w-]{6,20}$/.test(q.get("yt"))) film();
     else if (q.get("src") && /^https:\/\//.test(q.get("src"))) film();
@@ -1172,7 +1194,7 @@
     else if (q.get("app") === "link") linkScreen();
     else if (q.get("app") === "web") webScreen();
     else home();
-  });
+  }, isFilm);
 })();
 </script>
 </body>
