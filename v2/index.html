@@ -616,7 +616,17 @@
       cov.classList.add("gone");
       setTimeout(function () { if (cov.parentNode) cov.parentNode.removeChild(cov); }, 800);
     }
-    setTimeout(ready, 12000);                                    // never stay on the cover
+    // a browser that blocks autoplay: the cover becomes a start button (a click may start sound)
+    setTimeout(function () {
+      if (!cov.parentNode || cov.classList.contains("gone")) return;
+      cov.querySelector(".cv-in").innerHTML = '<div class="round big" style="margin:0 auto 1.1rem">' + ic("play") + "</div>Click to start";
+      cov.style.cursor = "pointer";
+      cov.onclick = function () {
+        if (player && player.playVideo) { player.seekTo(want(), true); player.playVideo(); }
+        if (video) video.play();
+        ready();
+      };
+    }, 5000);
 
     // a paused film shows its cover picture: a paused player is often just black
     if (paused) app.insertAdjacentHTML("beforeend", (yt ? '<img class="poster" alt="" src="https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg">' : "") +
