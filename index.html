@@ -585,6 +585,19 @@
 
   // ---------- twitch ----------
   // a channel plays inside Kristal TV, so Home and Back stay on the screen
+  // a twitch.tv address the TV browser reached (the house script sends it here): play that channel or video
+  // in Kristal TV, anything else on Twitch opens the Twitch screen; replace() so Back never comes here again
+  function twitchLink(u) {
+    var p = linkParams(u), to = { app: "twitch" };
+    if (p && (p.tw || p.tv)) {
+      to = p.tw ? { tw: p.tw } : { tv: p.tv };
+      to.o = 0;
+      to.s = Math.round(now());
+      to.b = "app=twitch";
+    }
+    location.replace(location.pathname + "?" + new URLSearchParams(to).toString());
+  }
+
   // under the search: who is live right now, most watched first (a list GitHub refreshes every 15 minutes)
   var TW_LIST = "https://raw.githubusercontent.com/sterlinghale/kristal-tv/twitch-data/twitch.json";
   var TW_LANGS = [["all", "All"], ["en", "English"], ["tr", "Türkçe"], ["es", "Español"], ["de", "Deutsch"], ["fr", "Français"], ["pt", "Português"], ["ja", "日本語"]];
@@ -1440,7 +1453,7 @@
 
   // a viewer may keep an old copy of this page for 10 minutes: every few minutes ask for version.txt and,
   // when it names a newer build, fetch the page fresh and reload in place (same address, so the screen and film stay)
-  var BUILD = "2026-12-01b";
+  var BUILD = "2026-12-02a";
   function checkBuild() {
     fetch("version.txt?" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
       v = v.trim();
@@ -1474,6 +1487,7 @@
     else if (q.get("app") === "link") linkScreen();
     else if (q.get("app") === "web") webScreen();
     else if (q.get("app") === "twitch") twitchScreen();
+    else if (q.get("twl")) twitchLink(q.get("twl"));
     else home();
   }, isFilm);
 })();
