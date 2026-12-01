@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Kristal TV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@300;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #05070c; --text: #f2f5fa; --dim: #98a3b3; --faint: #5d6878;
+    --glass: rgba(255, 255, 255, .06); --glass2: rgba(255, 255, 255, .11); --edge: rgba(255, 255, 255, .10);
+    --ice: #9fd8ff; --r: 1.1rem;
+    font-size: clamp(11px, 1.45vw, 22px);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; color: var(--text); overflow: hidden; background: var(--ink);
+               font: 500 1rem/1.4 Inter, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1;
+    background: linear-gradient(165deg, #0d1422 0%, #070a12 45%, #05070c 100%); }
+  a { color: inherit; text-decoration: none; }
+  button, input { font: inherit; color: inherit; }
+  svg { width: 1.2em; height: 1.2em; fill: currentColor; flex: none; }
+
+  .glass { background: var(--glass); border: 1px solid var(--edge); backdrop-filter: blur(18px) saturate(140%);
+           -webkit-backdrop-filter: blur(18px) saturate(140%); }
+  .pill { display: inline-flex; align-items: center; gap: .55em; height: 2.7rem; padding: 0 1.2rem; border-radius: 99px;
+          cursor: pointer; white-space: nowrap; transition: background .2s, border-color .2s, transform .15s; }
+  .pill:hover { background: var(--glass2); border-color: rgba(159, 216, 255, .45); }
+  .pill:active { transform: scale(.96); }
+  .pill.icon { width: 2.7rem; padding: 0; justify-content: center; }
+
+  /* top bar */
+  .bar { position: fixed; top: 0; left: 0; right: 0; height: 5rem; display: flex; align-items: center; gap: .9rem; padding: 0 2rem; z-index: 5; }
+  .logo { font: 300 1.25rem/1 Outfit, sans-serif; letter-spacing: .35em; margin-right: .6rem; white-space: nowrap; }
+  .logo b { font-weight: 600; color: #fff; }
+  .clock { margin-left: auto; text-align: right; font-family: Outfit, sans-serif; }
+  .clock .t { font-size: 1.6rem; font-weight: 300; letter-spacing: .04em; line-height: 1; }
+  .clock .d { font-size: .75rem; color: var(--dim); letter-spacing: .12em; text-transform: uppercase; margin-top: .3rem; }
+  form.search { flex: 1; max-width: 46rem; display: flex; align-items: center; height: 2.9rem; border-radius: 99px; padding: 0 .35rem 0 1.1rem; gap: .6rem; }
+  form.search:focus-within { border-color: rgba(159, 216, 255, .55); }
+  form.search svg { color: var(--dim); }
+  form.search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; }
+  form.search input::placeholder { color: var(--faint); }
+  form.search button { height: 2.2rem; padding: 0 1.1rem; border: 0; border-radius: 99px; cursor: pointer; font-weight: 600;
+                       background: linear-gradient(135deg, #e9f6ff, #9fd8ff); color: #06121e; }
+
+  /* screens */
+  .screen { position: fixed; inset: 5rem 0 0 0; overflow-y: auto; padding: 1.2rem 2rem 2.5rem; scrollbar-width: thin; scrollbar-color: #ffffff22 transparent; }
+  .hero { margin: 2.2rem 0 2rem; }
+  .hero .hi { color: var(--dim); font-size: 1rem; letter-spacing: .08em; }
+  .hero h1 { margin: .35rem 0 0; font: 300 2.9rem/1.1 Outfit, sans-serif; letter-spacing: -.01em; }
+  .hero h1 b { font-weight: 600; }
+  .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.1rem; }
+  .tile { position: relative; aspect-ratio: 4 / 5; border-radius: 1.5rem; padding: 1.3rem; cursor: pointer; overflow: hidden;
+          display: flex; flex-direction: column; justify-content: flex-end; isolation: isolate;
+          box-shadow: 0 20px 50px -20px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .25);
+          transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s; }
+  .tile::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--g); }
+  .tile::after { content: ""; position: absolute; inset: 0; z-index: -1;
+                 background: radial-gradient(80% 60% at 20% 0%, rgba(255, 255, 255, .35), transparent 60%),
+                             linear-gradient(transparent 40%, rgba(0, 0, 0, .35)); }
+  .tile:hover { transform: translateY(-.4rem) scale(1.02); box-shadow: 0 34px 60px -22px rgba(0, 0, 0, .95), inset 0 1px 0 rgba(255, 255, 255, .4); }
+  .tile .ic { position: absolute; top: 1.4rem; left: 1.4rem; width: 3.4rem; height: 3.4rem; border-radius: 1rem; display: grid; place-items: center;
+              background: rgba(255, 255, 255, .2); backdrop-filter: blur(8px); }
+  .tile .ic svg { width: 1.9rem; height: 1.9rem; }
+  .tile .nm { font: 600 1.35rem/1.15 Outfit, sans-serif; }
+  .tile .sb { font-size: .85rem; opacity: .8; margin-top: .3rem; }
+  .t-yt { --g: linear-gradient(150deg, #ff5f6d, #c2185b 55%, #6a0f3a); }
+  .t-mu { --g: linear-gradient(150deg, #a78bfa, #6d28d9 55%, #2e1065); }
+  .t-tr { --g: linear-gradient(150deg, #fbbf24, #ea580c 55%, #7c2d12); }
+  .t-ln { --g: linear-gradient(150deg, #5eead4, #0891b2 55%, #164e63); }
+  .t-wb { --g: linear-gradient(150deg, #93c5fd, #2563eb 55%, #172554); }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; margin-top: 1.6rem; }
+  .paste .hint { color: var(--faint); font-size: .85rem; margin-top: 2.2rem; line-height: 1.5; }
+  .foot { margin-top: 2rem; color: var(--faint); font-size: .85rem; display: flex; align-items: center; gap: .6rem; }
+  .foot i { width: .5rem; height: .5rem; border-radius: 50%; background: #34d399; }
+
+  h2 { margin: .4rem 0 1.2rem; font: 500 1.35rem/1.2 Outfit, sans-serif; display: flex; align-items: baseline; gap: .8rem; }
+  h2 small { font: 500 .8rem Inter, sans-serif; color: var(--dim); letter-spacing: .1em; text-transform: uppercase; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.6rem 1.2rem; }
+  .card { cursor: pointer; }
+  .thumb { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r); overflow: hidden; background: var(--glass);
+           box-shadow: 0 12px 30px -14px rgba(0, 0, 0, .9); transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+  .thumb::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+  .card:hover .thumb { transform: translateY(-.25rem); box-shadow: 0 20px 40px -14px rgba(0, 0, 0, .9), 0 0 0 2px var(--ice); }
+  .card:hover .thumb img { transform: scale(1.06); }
+  .dur { position: absolute; right: .5rem; bottom: .5rem; padding: .15rem .45rem; border-radius: .4rem; font-size: .75rem; font-weight: 600;
+         background: rgba(0, 0, 0, .75); letter-spacing: .02em; }
+  .dur.live { background: #e11d48; }
+  .card .t { margin-top: .7rem; font-size: .95rem; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2;
+             -webkit-box-orient: vertical; overflow: hidden; }
+  .card .c { margin-top: .2rem; font-size: .8rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .skel .thumb, .skel .t, .skel .c { background: linear-gradient(90deg, #ffffff0a 25%, #ffffff17 50%, #ffffff0a 75%); background-size: 200% 100%;
+         animation: sh 1.3s linear infinite; color: transparent; border-radius: .5rem; }
+  .skel .t { height: 1rem; width: 85%; } .skel .c { height: .8rem; width: 50%; }
+  @keyframes sh { to { background-position: -200% 0; } }
+  .note { color: var(--dim); text-align: center; margin-top: 7rem; font: 300 1.4rem Outfit, sans-serif; }
+
+  .paste { max-width: 50rem; margin: 6rem auto 0; text-align: center; }
+  .paste h1 { font: 300 2.4rem/1.1 Outfit, sans-serif; margin: 0 0 .6rem; }
+  .paste p { color: var(--dim); margin: 0 0 2rem; }
+  .paste form { display: flex; align-items: center; height: 3.6rem; border-radius: 99px; padding: 0 .45rem 0 1.4rem; gap: .7rem; }
+  .paste input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; font-size: 1.05rem; }
+  .paste button { height: 2.8rem; padding: 0 1.4rem; border: 0; border-radius: 99px; cursor: pointer; font-weight: 600;
+                  background: linear-gradient(135deg, #5eead4, #0891b2); color: #021418; }
+  .paste .err { color: #fda4af; margin-top: 1rem; min-height: 1.4em; }
+
+  /* player */
+  #player, video { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+  .controls { position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: .7rem; padding: 1.2rem 1.6rem 3rem;
+              background: linear-gradient(#05070c 0, #05070c 52%, rgba(5, 7, 12, 0)); z-index: 6; transition: opacity .5s, transform .5s; }
+  .controls.hide { opacity: 0; transform: translateY(-.6rem); pointer-events: none; }
+  .controls .sp { flex: 1; }
+  .controls .pill { background: rgba(20, 24, 32, .55); }
+  .controls .main { background: linear-gradient(135deg, #e9f6ff, #9fd8ff); color: #06121e; border-color: transparent; font-weight: 600; }
+  .hot { position: fixed; top: 0; left: 0; right: 0; height: 7rem; z-index: 7; }
+  .controls:not(.hide) + .hot { display: none; }
+  .poster { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.55) saturate(1.1); z-index: 4; pointer-events: none; }
+  .badge { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; pointer-events: none; text-align: center; }
+  .badge .ring { width: 6rem; height: 6rem; border-radius: 50%; display: grid; place-items: center; margin: 0 auto .9rem; }
+  .badge .ring svg { width: 2.6rem; height: 2.6rem; }
+  .badge span { font: 500 .85rem Inter, sans-serif; letter-spacing: .25em; text-transform: uppercase; color: var(--dim); }
+
+  /* ---- Kristal OS 2 ---- */
+  .logo { display: flex; align-items: center; gap: .6rem; }
+  .logo svg { width: 1.6rem; height: 1.6rem; fill: none; stroke: var(--ice); stroke-width: 1.2; stroke-linejoin: round; }
+  .nav { display: flex; gap: .3rem; }
+  .nav .pill { height: 2.4rem; padding: 0 1.05rem; background: transparent; border: 1px solid transparent; color: var(--dim); font-weight: 600; }
+  .nav .pill:hover { color: var(--text); background: var(--glass); }
+  .nav .pill.on { background: #f2f5fa; color: #06121e; }
+  .bar.over { background: linear-gradient(rgba(5, 7, 12, .8), rgba(5, 7, 12, 0)); }
+
+  .stage { position: fixed; inset: 0; overflow-y: auto; scrollbar-width: none; }
+  .stage::-webkit-scrollbar { display: none; }
+  .feature { position: relative; height: 66vh; min-height: 20rem; overflow: hidden; background: #070a12; }
+  .feature .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.4s ease; }
+  .feature .bg.on { opacity: 1; animation: kb 16s linear both; }
+  @keyframes kb { from { transform: scale(1.03); } to { transform: scale(1.15) translate3d(-2%, -1.5%, 0); } }
+  .feature::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, rgba(5, 7, 12, .95) 0%, rgba(5, 7, 12, .62) 40%, rgba(5, 7, 12, 0) 72%),
+                linear-gradient(rgba(5, 7, 12, 0) 50%, #05070c 100%); }
+  .feature .info { position: absolute; left: 2.6rem; bottom: 4.4rem; width: 46%; z-index: 2; }
+  .kicker { font-size: .74rem; letter-spacing: .24em; text-transform: uppercase; color: var(--ice); font-weight: 600; }
+  .feature h1 { margin: .6rem 0 .5rem; font: 600 2.5rem/1.08 Outfit, sans-serif; letter-spacing: -.01em;
+                display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .feature .by { color: var(--dim); font-size: .95rem; }
+  .feature .acts { display: flex; gap: .8rem; margin-top: 1.4rem; }
+  .btn-main { display: inline-flex; align-items: center; gap: .6rem; height: 2.9rem; padding: 0 1.5rem; border-radius: 99px;
+              background: #f2f5fa; color: #06121e; font-weight: 700; cursor: pointer; transition: transform .2s; }
+  .btn-main:hover { transform: scale(1.04); }
+  .dots { position: absolute; left: 2.6rem; bottom: 2.3rem; display: flex; gap: .5rem; z-index: 2; }
+  .dots i { width: 2.2rem; height: .2rem; border-radius: 1rem; background: rgba(255, 255, 255, .22); overflow: hidden; position: relative; }
+  .dots i.on::after { content: ""; position: absolute; inset: 0; background: #fff; transform-origin: left; animation: fill 9s linear both; animation-delay: var(--at, 0s); }
+  @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  .rows { position: relative; z-index: 3; margin-top: -1.6rem; padding: 0 2.6rem 2.5rem; }
+  .row-t { font: 600 1.05rem Outfit, sans-serif; letter-spacing: .02em; margin: 1.3rem 0 .8rem; color: #dfe6ef; }
+  .apps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; }
+  .app { position: relative; height: 5.4rem; border-radius: 1.1rem; display: flex; align-items: center; gap: .85rem; padding: 0 1.1rem;
+         cursor: pointer; overflow: hidden; isolation: isolate;
+         box-shadow: 0 16px 34px -18px rgba(0, 0, 0, .9), inset 0 1px 0 rgba(255, 255, 255, .25); transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+  .app::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--g); }
+  .app::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(115deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 45%); }
+  .app:hover { transform: translateY(-.3rem) scale(1.03); }
+  .app .ic { width: 2.7rem; height: 2.7rem; border-radius: .8rem; display: grid; place-items: center; background: rgba(255, 255, 255, .2); flex: none; }
+  .app .ic svg { width: 1.45rem; height: 1.45rem; }
+  .app .nm { font: 600 1.05rem/1.1 Outfit, sans-serif; }
+  .app .sb { font-size: .72rem; opacity: .82; margin-top: .15rem; }
+  .strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; }
+  .strip .card .t { font-size: .85rem; }
+  .rise { animation: up .8s cubic-bezier(.2, .8, .2, 1) both; animation-delay: var(--d, 0s); }
+  @keyframes up { from { opacity: 0; transform: translate3d(0, 1.4rem, 0); } }
+  .swap { animation: fadeup .9s cubic-bezier(.2, .8, .2, 1) both; }
+  @keyframes fadeup { from { opacity: 0; transform: translate3d(0, .9rem, 0); } }
+
+  /* power-on */
+  .boot { position: fixed; inset: 0; z-index: 50; background: #030409; display: grid; place-items: center; pointer-events: none;
+          animation: bootout .7s ease 2.4s both; }
+  @keyframes bootout { to { opacity: 0; visibility: hidden; } }
+  .boot .mk { text-align: center; }
+  .boot svg { width: 5.5rem; height: 5.5rem; fill: none; stroke: var(--ice); stroke-width: .6; stroke-linejoin: round;
+              stroke-dasharray: 100; stroke-dashoffset: 100; animation: draw 1.3s cubic-bezier(.6, 0, .2, 1) .2s forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .boot .wm { margin-top: 1.5rem; font: 300 1.9rem Outfit, sans-serif; letter-spacing: .9em; padding-left: .9em; opacity: 0;
+              animation: wm 1.1s cubic-bezier(.2, .8, .2, 1) 1s forwards; }
+  .boot .wm b { font-weight: 600; }
+  @keyframes wm { to { opacity: 1; letter-spacing: .42em; padding-left: .42em; } }
+  .boot .tg { margin-top: .9rem; font-size: .68rem; letter-spacing: .55em; padding-left: .55em; color: var(--faint); opacity: 0; animation: tg .8s ease 1.5s forwards; }
+  @keyframes tg { to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// Kristal TV - a shared screen in Second Life. Every change of screen is a new address, which Second Life sends to
+// everyone watching; a film carries its second (o at unix time s) so every viewer plays the same moment.
+(function () {
+  var KEY = "AIzaSyCKBpSBupx2oRdEWapJ0up1T1PhvuN7Cy4";        // YouTube Data API, works only on this site
+  var API = "https://www.googleapis.com/youtube/v3/";
+  var q = new URLSearchParams(location.search);
+  var app = document.getElementById("app");
+  var skew = 0, player = null, video = null;
+  var I = {
+    play: "M8 5v14l11-7z",
+    music: "M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z",
+    trend: "M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z",
+    link: "M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7a5 5 0 0 0 0 10h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4a5 5 0 0 0 0-10z",
+    home: "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z",
+    back: "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
+    pause: "M6 19h4V5H6v14zm8-14v14h4V5h-4z",
+    search: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+    rw: "M11.99 5V1l-5 5 5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6h-2c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z",
+    globe: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.08 16zm2.95-8H5.08a7.99 7.99 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z",
+    fw: "M12 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z"
+  };
+  function ic(n) { return '<svg viewBox="0 0 24 24"><path d="' + I[n] + '"/></svg>'; }
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function now() { return Date.now() / 1000 + skew; }
+  function region() { return (q.get("rg") || "").toUpperCase() || "US"; }
+  function myRegion() { var m = /-([a-z]{2})$/i.exec(navigator.language || ""); return m ? m[1].toUpperCase() : "US"; }
+  // a click opens the next screen for everyone: built at click time, so a film starts from this very second
+  function go(params) { location.href = location.pathname + "?" + new URLSearchParams(params).toString(); }
+  function here() { return location.search.replace(/^\?/, ""); }
+
+  function serverTime(done) {
+    var t0 = Date.now();
+    fetch(location.pathname + "?clock=" + t0, { method: "HEAD", cache: "no-store" }).then(function (r) {
+      var d = Date.parse(r.headers.get("Date") || "");
+      if (!isNaN(d)) skew = (d + 500 - (t0 + Date.now()) / 2) / 1000;
+    }).catch(function () {}).then(done);
+  }
+
+  function gem() {
+    return '<svg viewBox="0 0 24 24"><path pathLength="100" d="M6.5 3.5h11l4 5.5L12 21 2.5 9z M2.5 9h19 M9 9l3 12 3-12 M6.5 3.5 9 9l3-5.5L15 9l2.5-5.5"/></svg>';
+  }
+  function bar(withSearch, value, over) {
+    var cur = q.get("app") || (q.get("ids") !== null ? "youtube" : "home");
+    if (cur === "trend") cur = "youtube";
+    var nav = [["home", "Home"], ["youtube", "YouTube"], ["music", "Music"], ["web", "Web"]].map(function (n) {
+      return '<a class="pill' + (n[0] === cur ? " on" : "") + '" data-nav="' + n[0] + '">' + n[1] + "</a>";
+    }).join("");
+    return '<div class="bar' + (over ? " over" : "") + '"><div class="logo">' + gem() + '<span><b>KRISTAL</b> TV</span></div>' +
+      '<nav class="nav">' + nav + "</nav>" +
+      (withSearch ? '<form class="search glass" id="sf">' + ic("search") + '<input id="sq" placeholder="Search YouTube" value="' +
+        esc(value || "") + '" autocomplete="off"><button type="submit">Search</button></form>' : "") +
+      '<div class="clock"><div class="t" id="ct"></div><div class="d" id="cd"></div></div></div>';
+  }
+  function tick() {
+    var t = document.getElementById("ct"), d = document.getElementById("cd"), n = new Date();
+    if (t) t.textContent = n.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    if (d) d.textContent = n.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+  }
+  setInterval(tick, 10000);
+  function wireBar() {
+    tick();
+    var h = document.getElementById("home");
+    if (h) h.onclick = function () { go({ h: 1 }); };          // home without the power-on animation
+    [].forEach.call(document.querySelectorAll("[data-nav]"), function (el) {
+      el.onclick = function () {
+        var n = el.getAttribute("data-nav");
+        if (n === "home") go({ h: 1 });
+        else if (n === "web") go({ app: "web" });
+        else go({ app: n, rg: myRegion() });
+      };
+    });
+    var f = document.getElementById("sf");
+    if (f) f.onsubmit = function (e) { e.preventDefault(); search(document.getElementById("sq").value); };
+  }
+
+  // ---------- home ----------
+  // power-on (plain address only), a featured film that changes for everyone at the same moment, apps, trending
+  var SLIDE = 9;
+  function home() {
+    var boot = !location.search;
+    var d0 = boot ? 2.3 : .05;
+    var t = [["youtube", "t-yt", "play", "YouTube", "Search, watch together"], ["music", "t-mu", "music", "Music", "Top music videos"],
+             ["trend", "t-tr", "trend", "Trending", "Popular right now"], ["link", "t-ln", "link", "Paste a link", "Video, stream, Drive"],
+             ["web", "t-wb", "globe", "Web", "Browse any site"]];
+    var sk = "";
+    for (var i = 0; i < 5; i++) sk += '<div class="card skel"><div class="thumb"></div><div class="t"></div><div class="c"></div></div>';
+    app.innerHTML = (boot ? '<div class="boot"><div class="mk">' + gem() + '<div class="wm"><b>KRISTAL</b></div><div class="tg">SMART TV</div></div></div>' : "") +
+      '<div class="stage"><div class="feature" id="ft"><div class="info" id="fi"></div><div class="dots" id="fd"></div></div>' +
+      '<div class="rows"><div class="row-t rise" style="--d:' + d0 + 's">Apps</div><div class="apps">' + t.map(function (x, k) {
+        return '<div class="app rise ' + x[1] + '" style="--d:' + (d0 + .07 * k).toFixed(2) + 's" data-a="' + x[0] + '"><div class="ic">' + ic(x[2]) +
+          '</div><div><div class="nm">' + x[3] + '</div><div class="sb">' + x[4] + "</div></div></div>";
+      }).join("") + '</div><div class="row-t rise" id="trt" style="--d:' + (d0 + .4).toFixed(2) + 's">Trending now</div>' +
+      '<div class="strip rise" id="st" style="--d:' + (d0 + .45).toFixed(2) + 's">' + sk + "</div></div></div>" + bar(false, "", true);
+    wireBar();
+    [].forEach.call(document.querySelectorAll(".app"), function (el) {
+      el.onclick = function () {
+        var a = el.getAttribute("data-a");
+        if (a === "link" || a === "web") go({ app: a });
+        else go({ app: a, rg: myRegion() });
+      };
+    });
+    fetch(API + "videos?part=snippet,status,contentDetails&chart=mostPopular&maxResults=15&regionCode=" + region() + "&key=" + KEY)
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var items = (d.items || []).filter(function (v) { return v.status && v.status.embeddable !== false; });
+        if (!items.length) {
+          document.getElementById("fi").innerHTML = '<div class="kicker">Kristal TV</div><h1>Pick an app to start</h1>';
+          document.getElementById("st").style.display = document.getElementById("trt").style.display = "none";
+          return;
+        }
+        feature(items.slice(0, 5));
+        var st = document.getElementById("st");
+        st.innerHTML = items.slice(5, 10).map(function (v) {
+          var s = v.snippet, du = dur(v.contentDetails && v.contentDetails.duration);
+          return '<div class="card" data-id="' + v.id + '"><div class="thumb"><img src="' + esc((s.thumbnails.high || s.thumbnails.medium).url) + '" alt="">' +
+            (du ? '<span class="dur">' + du + "</span>" : "") + '</div><div class="t">' + esc(s.title) + '</div><div class="c">' + esc(s.channelTitle) + "</div></div>";
+        }).join("");
+        [].forEach.call(st.querySelectorAll(".card"), function (el) { el.onclick = function () { play(el.getAttribute("data-id"), 0, false); }; });
+      });
+  }
+
+  // the featured film: every screen shows the same one, changing every SLIDE seconds on the shared clock
+  function feature(list) {
+    var ft = document.getElementById("ft"), fi = document.getElementById("fi"), fd = document.getElementById("fd");
+    var imgs = list.map(function (v) {
+      var th = v.snippet.thumbnails, im = document.createElement("img");
+      im.className = "bg";
+      im.alt = "";
+      im.src = (th.maxres || th.standard || th.high).url;
+      ft.insertBefore(im, fi);
+      return im;
+    });
+    fd.innerHTML = list.map(function () { return "<i></i>"; }).join("");
+    var shown = -1;
+    function slide() {
+      var t = now(), k = Math.floor(t / SLIDE) % list.length;
+      if (k === shown) return;
+      shown = k;
+      var v = list[k], s = v.snippet, du = dur(v.contentDetails && v.contentDetails.duration);
+      imgs.forEach(function (im, j) { im.classList.toggle("on", j === k); });
+      [].forEach.call(fd.children, function (el, j) {
+        el.classList.toggle("on", j === k);
+        el.style.setProperty("--at", -(t % SLIDE).toFixed(2) + "s");
+      });
+      fi.innerHTML = '<div class="swap"><div class="kicker">Trending #' + (k + 1) + " &middot; " + esc(region()) + "</div><h1>" + esc(s.title) + "</h1>" +
+        '<div class="by">' + esc(s.channelTitle) + (du ? " &middot; " + du : "") + '</div><div class="acts"><a class="btn-main" id="fw1">' + ic("play") +
+        'Watch together</a><a class="pill glass" id="fm1">More like this</a></div></div>';
+      document.getElementById("fw1").onclick = function () { play(v.id, 0, false); };
+      document.getElementById("fm1").onclick = function () { go({ app: "trend", rg: region() }); };
+    }
+    slide();
+    setInterval(slide, 400);
+  }
+
+  // ---------- lists ----------
+  function dur(iso) {
+    var m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso || "");
+    if (!m || iso === "P0D") return "";
+    var h = +m[1] || 0, mi = +m[2] || 0, s = +m[3] || 0;
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return h ? h + ":" + p(mi) + ":" + p(s) : mi + ":" + p(s);
+  }
+  function list(title, sub, ids, value) {
+    var sk = "";
+    for (var i = 0; i < 8; i++) sk += '<div class="card skel"><div class="thumb"></div><div class="t"></div><div class="c"></div></div>';
+    app.innerHTML = bar(true, value) + '<div class="screen"><h2>' + esc(title) + (sub ? "<small>" + esc(sub) + "</small>" : "") +
+      '</h2><div class="grid" id="g">' + sk + '</div></div>';
+    wireBar();
+    if (!ids.length) { document.getElementById("g").outerHTML = '<div class="note">Nothing found. Try other words.</div>'; return; }
+    fetch(API + "videos?part=snippet,status,contentDetails&id=" + ids.join(",") + "&key=" + KEY).then(function (r) { return r.json(); })
+      .then(function (d) {
+        var g = document.getElementById("g");
+        if (d.error) { g.outerHTML = '<div class="note">YouTube is busy right now. Try again later.</div>'; return; }
+        var items = (d.items || []).filter(function (v) { return v.status && v.status.embeddable !== false; });
+        g.innerHTML = items.map(function (v) {
+          var s = v.snippet, th = (s.thumbnails.high || s.thumbnails.medium || s.thumbnails.default).url;
+          var live = s.liveBroadcastContent === "live", du = dur(v.contentDetails && v.contentDetails.duration);
+          return '<div class="card" data-id="' + v.id + '"><div class="thumb"><img src="' + esc(th) + '" alt="">' +
+            (live ? '<span class="dur live">LIVE</span>' : du ? '<span class="dur">' + du + "</span>" : "") +
+            '</div><div class="t">' + esc(s.title) + '</div><div class="c">' + esc(s.channelTitle) + "</div></div>";
+        }).join("");
+        [].forEach.call(g.querySelectorAll(".card"), function (el) {
+          el.onclick = function () { play(el.getAttribute("data-id"), 0, false); };
+        });
+      });
+  }
+
+  // the searcher pays for the search once, then everyone loads the same list by video id (cheap)
+  function search(text) {
+    text = (text || "").trim();
+    if (!text) return;
+    var asLink = idFrom(text);
+    if (asLink) return play(asLink, 0, false);
+    fetch(API + "search?part=id&type=video&videoEmbeddable=true&maxResults=16&q=" + encodeURIComponent(text) + "&key=" + KEY)
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var ids = (d.items || []).map(function (i) { return i.id.videoId; }).filter(Boolean);
+        go({ q: text, ids: ids.join(",") });
+      });
+  }
+
+  function chart(kind) {
+    var url = API + "videos?part=id&chart=mostPopular&maxResults=16&regionCode=" + region() + "&key=" + KEY +
+      (kind === "music" ? "&videoCategoryId=10" : "");
+    fetch(url).then(function (r) { return r.json(); }).then(function (d) {
+      list(kind === "music" ? "Popular music" : "Trending now", region(), (d.items || []).map(function (i) { return i.id; }), "");
+    });
+  }
+
+  // ---------- paste a link ----------
+  function idFrom(s) {
+    var m = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/.exec(s);
+    return m ? m[1] : null;
+  }
+  // a link our player can play in sync: a video file, a live stream (.m3u8), a shared Google Drive or Dropbox video
+  function fileUrl(u) {
+    var m = /drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:\S*&)?id=)([\w-]{20,})/.exec(u);
+    if (m) return "https://drive.usercontent.google.com/download?id=" + m[1] + "&export=download&confirm=t";
+    if (/^https:\/\/(www\.)?dropbox\.com\//i.test(u))
+      return /[?&]dl=0/.test(u) ? u.replace(/([?&])dl=0/, "$1raw=1") : /[?&](raw|dl)=1/.test(u) ? u : u + (u.indexOf("?") < 0 ? "?" : "&") + "raw=1";
+    if (/^https:\/\/\S+\.(mp4|webm|m4v|mov|ogv|m3u8)(\?|#|$)/i.test(u)) return u;
+    return null;
+  }
+  function linkScreen() {
+    app.innerHTML = bar(false) + '<div class="screen"><div class="paste"><h1>Play a link</h1><p>YouTube, a video file (.mp4), a live stream (.m3u8), or a Google Drive / Dropbox video shared with anyone. Everyone here watches it in sync.</p>' +
+      '<form class="glass" id="pf">' + ic("link") + '<input id="pu" placeholder="https://" autocomplete="off"><button type="submit">Play for everyone</button></form>' +
+      '<div class="err" id="pn"></div></div></div>';
+    wireBar();
+    document.getElementById("pu").focus();
+    document.getElementById("pf").onsubmit = function (e) {
+      e.preventDefault();
+      var u = document.getElementById("pu").value.trim(), id = idFrom(u);
+      if (id) play(id, 0, false);
+      else if (fileUrl(u)) go({ src: fileUrl(u), o: 0, s: Math.round(now()), b: here() });
+      else document.getElementById("pn").textContent = "That link can't be played in sync. Try the Web tile for other sites.";
+    };
+  }
+
+  // ---------- web ----------
+  // any site opens for everyone; a film inside another site plays on each screen on its own
+  function webScreen() {
+    var sites = [["Google", "https://www.google.com"], ["Vimeo", "https://vimeo.com/watch"], ["Twitch", "https://www.twitch.tv"],
+                 ["Dailymotion", "https://www.dailymotion.com"], ["Classic films", "https://archive.org/details/feature_films"]];
+    app.innerHTML = bar(false) + '<div class="screen"><div class="paste"><h1>Browse the web</h1><p>Every page opens on this screen for everyone.</p>' +
+      '<form class="glass" id="wf">' + ic("globe") + '<input id="wu" placeholder="Type an address or search Google" autocomplete="off"><button type="submit">Go</button></form>' +
+      '<div class="chips">' + sites.map(function (x) { return '<a class="pill glass" data-u="' + x[1] + '">' + x[0] + "</a>"; }).join("") + "</div>" +
+      '<div class="hint">Videos inside other sites play on each screen separately, so press play together.<br>For perfect sync use YouTube or Paste a link.</div></div></div>';
+    wireBar();
+    [].forEach.call(document.querySelectorAll(".chips a"), function (el) { el.onclick = function () { location.href = el.getAttribute("data-u"); }; });
+    document.getElementById("wf").onsubmit = function (e) {
+      e.preventDefault();
+      var u = document.getElementById("wu").value.trim();
+      if (!u) return;
+      if (idFrom(u)) return play(idFrom(u), 0, false);
+      if (fileUrl(u)) return go({ src: fileUrl(u), o: 0, s: Math.round(now()), b: here() });
+      if (/^https?:\/\//i.test(u)) location.href = u;
+      else if (/^[^\s]+\.[a-z]{2,}(\/\S*)?$/i.test(u)) location.href = "https://" + u;
+      else location.href = "https://www.google.com/search?q=" + encodeURIComponent(u);
+    };
+  }
+
+  // ---------- player ----------
+  function play(id, o, paused) {
+    var p = { yt: id, o: Math.max(0, Math.round(o)), s: Math.round(now()), b: q.get("yt") || q.get("src") ? (q.get("b") || "") : here() };
+    if (paused) p.p = 1;
+    go(p);
+  }
+
+  function film() {
+    var yt = q.get("yt"), src = q.get("src");
+    var o = parseFloat(q.get("o") || "0"), s = parseFloat(q.get("s") || "0"), paused = q.get("p") === "1";
+    var back = q.get("b") || "";
+    function want() { return paused || !s ? o : Math.max(0, o + (now() - s)); }
+    function cur() { return player && player.getCurrentTime ? player.getCurrentTime() : video ? video.currentTime : want(); }
+    // pause / play / seek: a new address with the new second, so every screen follows
+    function moveTo(t, pz) {
+      var p = { o: Math.max(0, Math.round(t)), s: Math.round(now()), b: back };
+      if (yt) p.yt = yt; else p.src = src;
+      if (pz) p.p = 1;
+      go(p);
+    }
+
+    app.innerHTML = '<div id="player"></div><div class="controls" id="cb">' +
+      '<a class="pill glass" id="home">' + ic("home") + 'Home</a>' + (back ? '<a class="pill glass" id="bk">' + ic("back") + 'Back</a>' : "") +
+      '<span class="sp"></span><a class="pill glass" id="rw">' + ic("rw") + '10</a><a class="pill main" id="pp">' +
+      (paused ? ic("play") + "Play" : ic("pause") + "Pause") + '</a><a class="pill glass" id="fw">10' + ic("fw") + '</a></div><div class="hot" id="hot"></div>';
+    wireBar();
+    var bk = document.getElementById("bk");
+    if (bk) bk.onclick = function () { location.href = location.pathname + "?" + back; };
+    document.getElementById("pp").onclick = function () { moveTo(paused ? o : cur(), !paused); };
+    document.getElementById("rw").onclick = function () { moveTo(cur() - 10, paused); };
+    document.getElementById("fw").onclick = function () { moveTo(cur() + 10, paused); };
+    var cb = document.getElementById("cb"), timer = 0;
+    function show() { cb.classList.remove("hide"); clearTimeout(timer); timer = setTimeout(function () { cb.classList.add("hide"); }, 4000); }
+    document.addEventListener("mousemove", show);
+    document.getElementById("hot").addEventListener("mouseenter", show);
+    show();
+
+    // a paused film shows its cover picture: a paused player is often just black
+    if (paused) app.insertAdjacentHTML("beforeend", (yt ? '<img class="poster" alt="" src="https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg">' : "") +
+      '<div class="badge"><div class="ring glass">' + ic("pause") + '</div><span>Paused</span></div>');
+    function keepInSync(seek) {
+      setInterval(function () { if (!paused && Math.abs(cur() - want()) > 2) seek(want()); }, 4000);
+    }
+    if (yt) {
+      window.onYouTubeIframeAPIReady = function () {
+        player = new YT.Player("player", {
+          videoId: yt,
+          playerVars: { autoplay: paused ? 0 : 1, start: Math.floor(want()), controls: 0, rel: 0, playsinline: 1,
+                        modestbranding: 1, iv_load_policy: 3, origin: location.origin },
+          events: {
+            onReady: function (e) {
+              e.target.seekTo(want(), true);
+              if (paused) e.target.pauseVideo(); else e.target.playVideo();
+              keepInSync(function (t) { e.target.seekTo(t, true); e.target.playVideo(); });
+            },
+            onError: function () {
+              document.getElementById("player").outerHTML = '<div class="note" style="margin-top:40vh">This video can\'t be played here.</div>';
+            }
+          }
+        });
+      };
+      var tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(tag);
+    } else {
+      video = document.createElement("video");
+      video.playsInline = true;
+      document.getElementById("player").replaceWith(video);
+      video.addEventListener("error", function () {
+        video.outerHTML = '<div class="note" style="margin-top:40vh">This video can\'t be played. Check that the link is shared with anyone.</div>';
+      });
+      if (/\.m3u8(\?|#|$)/i.test(src) && !video.canPlayType("application/vnd.apple.mpegurl")) {
+        var hs = document.createElement("script");          // live streams: hls.js turns the playlist into video
+        hs.src = "https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js";
+        hs.onload = function () { var h = new Hls(); h.loadSource(src); h.attachMedia(video); };
+        document.head.appendChild(hs);
+      } else video.src = src;
+      video.addEventListener("loadedmetadata", function () {
+        video.currentTime = want();
+        if (!paused) video.play().catch(function () { video.muted = true; video.play(); });
+        keepInSync(function (t) { video.currentTime = t; });
+      });
+    }
+  }
+
+  // check from the console: film second now vs the second it should be
+  window.ktv = function () { return { at: player && player.getCurrentTime ? player.getCurrentTime() : video ? video.currentTime : null, skew: skew }; };
+
+  serverTime(function () {
+    if (q.get("yt") && /^[\w-]{6,20}$/.test(q.get("yt"))) film();
+    else if (q.get("src") && /^https:\/\//.test(q.get("src"))) film();
+    else if (q.get("ids") !== null) list('Results for "' + (q.get("q") || "") + '"', "", q.get("ids").split(",").filter(Boolean).slice(0, 20), q.get("q"));
+    else if (q.get("app") === "youtube" || q.get("app") === "trend") chart("trend");
+    else if (q.get("app") === "music") chart("music");
+    else if (q.get("app") === "link") linkScreen();
+    else if (q.get("app") === "web") webScreen();
+    else home();
+  });
+})();
+</script>
+</body>
+</html>
