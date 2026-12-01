@@ -53,8 +53,8 @@
   .hero .hi { color: var(--dim); font-size: 1rem; letter-spacing: .08em; }
   .hero h1 { margin: .35rem 0 0; font: 300 2.9rem/1.1 Outfit, sans-serif; letter-spacing: -.01em; }
   .hero h1 b { font-weight: 600; }
-  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.3rem; }
-  .tile { position: relative; aspect-ratio: 4 / 4.4; border-radius: 1.5rem; padding: 1.5rem; cursor: pointer; overflow: hidden;
+  .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.1rem; }
+  .tile { position: relative; aspect-ratio: 4 / 5; border-radius: 1.5rem; padding: 1.3rem; cursor: pointer; overflow: hidden;
           display: flex; flex-direction: column; justify-content: flex-end; isolation: isolate;
           box-shadow: 0 20px 50px -20px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .25);
           transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s; }
@@ -66,12 +66,15 @@
   .tile .ic { position: absolute; top: 1.4rem; left: 1.4rem; width: 3.4rem; height: 3.4rem; border-radius: 1rem; display: grid; place-items: center;
               background: rgba(255, 255, 255, .2); backdrop-filter: blur(8px); }
   .tile .ic svg { width: 1.9rem; height: 1.9rem; }
-  .tile .nm { font: 600 1.5rem/1.15 Outfit, sans-serif; }
+  .tile .nm { font: 600 1.35rem/1.15 Outfit, sans-serif; }
   .tile .sb { font-size: .85rem; opacity: .8; margin-top: .3rem; }
   .t-yt { --g: linear-gradient(150deg, #ff5f6d, #c2185b 55%, #6a0f3a); }
   .t-mu { --g: linear-gradient(150deg, #a78bfa, #6d28d9 55%, #2e1065); }
   .t-tr { --g: linear-gradient(150deg, #fbbf24, #ea580c 55%, #7c2d12); }
   .t-ln { --g: linear-gradient(150deg, #5eead4, #0891b2 55%, #164e63); }
+  .t-wb { --g: linear-gradient(150deg, #93c5fd, #2563eb 55%, #172554); }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; margin-top: 1.6rem; }
+  .paste .hint { color: var(--faint); font-size: .85rem; margin-top: 2.2rem; line-height: 1.5; }
   .foot { margin-top: 2rem; color: var(--faint); font-size: .85rem; display: flex; align-items: center; gap: .6rem; }
   .foot i { width: .5rem; height: .5rem; border-radius: 50%; background: #34d399; }
 
@@ -144,6 +147,7 @@
     pause: "M6 19h4V5H6v14zm8-14v14h4V5h-4z",
     search: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
     rw: "M11.99 5V1l-5 5 5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6h-2c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z",
+    globe: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.08 16zm2.95-8H5.08a7.99 7.99 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z",
     fw: "M12 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z"
   };
   function ic(n) { return '<svg viewBox="0 0 24 24"><path d="' + I[n] + '"/></svg>'; }
@@ -190,7 +194,7 @@
     var h = new Date().getHours();
     var hi = h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
     var t = [["youtube", "t-yt", "play", "YouTube", "Search and watch together"], ["music", "t-mu", "music", "Music", "Top music videos"],
-             ["trend", "t-tr", "trend", "Trending", "Popular right now"], ["link", "t-ln", "link", "Paste a link", "Play any video address"]];
+             ["trend", "t-tr", "trend", "Trending", "Popular right now"], ["link", "t-ln", "link", "Paste a link", "YouTube, video, Drive"], ["web", "t-wb", "globe", "Web", "Browse any site"]];
     app.innerHTML = bar(false) + '<div class="screen"><div class="hero"><div class="hi">' + hi + '</div><h1>What are we <b>watching</b> tonight?</h1></div>' +
       '<div class="tiles">' + t.map(function (x) {
         return '<div class="tile ' + x[1] + '" data-a="' + x[0] + '"><div class="ic">' + ic(x[2]) + '</div><div class="nm">' + x[3] +
@@ -200,7 +204,7 @@
     [].forEach.call(document.querySelectorAll(".tile"), function (el) {
       el.onclick = function () {
         var a = el.getAttribute("data-a");
-        if (a === "link") go({ app: "link" });
+        if (a === "link" || a === "web") go({ app: a });
         else go({ app: a, rg: myRegion() });
       };
     });
@@ -266,8 +270,17 @@
     var m = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/.exec(s);
     return m ? m[1] : null;
   }
+  // a link our player can play in sync: a video file, a live stream (.m3u8), a shared Google Drive or Dropbox video
+  function fileUrl(u) {
+    var m = /drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:\S*&)?id=)([\w-]{20,})/.exec(u);
+    if (m) return "https://drive.usercontent.google.com/download?id=" + m[1] + "&export=download&confirm=t";
+    if (/^https:\/\/(www\.)?dropbox\.com\//i.test(u))
+      return /[?&]dl=0/.test(u) ? u.replace(/([?&])dl=0/, "$1raw=1") : /[?&](raw|dl)=1/.test(u) ? u : u + (u.indexOf("?") < 0 ? "?" : "&") + "raw=1";
+    if (/^https:\/\/\S+\.(mp4|webm|m4v|mov|ogv|m3u8)(\?|#|$)/i.test(u)) return u;
+    return null;
+  }
   function linkScreen() {
-    app.innerHTML = bar(false) + '<div class="screen"><div class="paste"><h1>Play a link</h1><p>A YouTube address or a video file (.mp4, .webm). Everyone here watches it in sync.</p>' +
+    app.innerHTML = bar(false) + '<div class="screen"><div class="paste"><h1>Play a link</h1><p>YouTube, a video file (.mp4), a live stream (.m3u8), or a Google Drive / Dropbox video shared with anyone. Everyone here watches it in sync.</p>' +
       '<form class="glass" id="pf">' + ic("link") + '<input id="pu" placeholder="https://" autocomplete="off"><button type="submit">Play for everyone</button></form>' +
       '<div class="err" id="pn"></div></div></div>';
     wireBar();
@@ -276,8 +289,31 @@
       e.preventDefault();
       var u = document.getElementById("pu").value.trim(), id = idFrom(u);
       if (id) play(id, 0, false);
-      else if (/^https:\/\/\S+\.(mp4|webm|m4v|mov|ogv)(\?|#|$)/i.test(u)) go({ src: u, o: 0, s: Math.round(now()), b: here() });
-      else document.getElementById("pn").textContent = "That is not a YouTube or video file link.";
+      else if (fileUrl(u)) go({ src: fileUrl(u), o: 0, s: Math.round(now()), b: here() });
+      else document.getElementById("pn").textContent = "That link can't be played in sync. Try the Web tile for other sites.";
+    };
+  }
+
+  // ---------- web ----------
+  // any site opens for everyone; a film inside another site plays on each screen on its own
+  function webScreen() {
+    var sites = [["Google", "https://www.google.com"], ["Vimeo", "https://vimeo.com/watch"], ["Twitch", "https://www.twitch.tv"],
+                 ["Dailymotion", "https://www.dailymotion.com"], ["Classic films", "https://archive.org/details/feature_films"]];
+    app.innerHTML = bar(false) + '<div class="screen"><div class="paste"><h1>Browse the web</h1><p>Every page opens on this screen for everyone.</p>' +
+      '<form class="glass" id="wf">' + ic("globe") + '<input id="wu" placeholder="Type an address or search Google" autocomplete="off"><button type="submit">Go</button></form>' +
+      '<div class="chips">' + sites.map(function (x) { return '<a class="pill glass" data-u="' + x[1] + '">' + x[0] + "</a>"; }).join("") + "</div>" +
+      '<div class="hint">Videos inside other sites play on each screen separately, so press play together.<br>For perfect sync use YouTube or Paste a link.</div></div></div>';
+    wireBar();
+    [].forEach.call(document.querySelectorAll(".chips a"), function (el) { el.onclick = function () { location.href = el.getAttribute("data-u"); }; });
+    document.getElementById("wf").onsubmit = function (e) {
+      e.preventDefault();
+      var u = document.getElementById("wu").value.trim();
+      if (!u) return;
+      if (idFrom(u)) return play(idFrom(u), 0, false);
+      if (fileUrl(u)) return go({ src: fileUrl(u), o: 0, s: Math.round(now()), b: here() });
+      if (/^https?:\/\//i.test(u)) location.href = u;
+      else if (/^[^\s]+\.[a-z]{2,}(\/\S*)?$/i.test(u)) location.href = "https://" + u;
+      else location.href = "https://www.google.com/search?q=" + encodeURIComponent(u);
     };
   }
 
@@ -347,9 +383,17 @@
       document.head.appendChild(tag);
     } else {
       video = document.createElement("video");
-      video.src = src;
       video.playsInline = true;
       document.getElementById("player").replaceWith(video);
+      video.addEventListener("error", function () {
+        video.outerHTML = '<div class="note" style="margin-top:40vh">This video can\'t be played. Check that the link is shared with anyone.</div>';
+      });
+      if (/\.m3u8(\?|#|$)/i.test(src) && !video.canPlayType("application/vnd.apple.mpegurl")) {
+        var hs = document.createElement("script");          // live streams: hls.js turns the playlist into video
+        hs.src = "https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js";
+        hs.onload = function () { var h = new Hls(); h.loadSource(src); h.attachMedia(video); };
+        document.head.appendChild(hs);
+      } else video.src = src;
       video.addEventListener("loadedmetadata", function () {
         video.currentTime = want();
         if (!paused) video.play().catch(function () { video.muted = true; video.play(); });
@@ -368,6 +412,7 @@
     else if (q.get("app") === "youtube" || q.get("app") === "trend") chart("trend");
     else if (q.get("app") === "music") chart("music");
     else if (q.get("app") === "link") linkScreen();
+    else if (q.get("app") === "web") webScreen();
     else home();
   });
 })();
