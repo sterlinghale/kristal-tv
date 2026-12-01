@@ -580,6 +580,7 @@
       if (d) moveTo(Math.min(1, Math.max(0, (e.clientX - rc.left) / rc.width)) * d, paused);
     };
     setInterval(function () {
+      if ((player && player.getPlayerState && player.getPlayerState() === 1) || (video && video.readyState >= 3 && !video.paused)) ready();
       var d = total(), t = paused ? o : cur(), live = yt && player && player.getVideoData && player.getVideoData().isLive;
       document.getElementById("lv").style.display = live || (video && d === 0 && video.readyState) ? "" : "none";
       document.getElementById("sk").style.visibility = d && !live ? "" : "hidden";
