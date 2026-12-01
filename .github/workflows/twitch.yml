@@ -1,0 +1,35 @@
+# Every 15 minutes: the live Twitch list for Kristal TV, kept as one file on the twitch-data branch.
+name: Twitch list
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: twitch-list
+  cancel-in-progress: true
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Ask Twitch
+        env:
+          TWITCH_ID: ${{ secrets.TWITCH_ID }}
+          TWITCH_SECRET: ${{ secrets.TWITCH_SECRET }}
+        run: python3 .github/scripts/twitch_list.py
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          [ -f out/twitch.json ] || exit 0
+          cd out
+          git init -q -b twitch-data
+          git add twitch.json
+          git -c user.name="Kristal TV" -c user.email="actions@users.noreply.github.com" commit -q -m "Live list"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" twitch-data
