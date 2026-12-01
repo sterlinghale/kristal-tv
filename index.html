@@ -1096,7 +1096,7 @@
 
     // Drive's own player: when the file can't be played here. It runs on each screen by itself,
     // so our sync controls step aside and the veil lets clicks through.
-    function drivePlayer(id) {
+    function drivePlayer(id, why) {
       var fr = document.createElement("iframe");
       fr.id = "player";
       fr.allow = "autoplay; fullscreen";
@@ -1106,7 +1106,7 @@
       ext = null;
       document.getElementById("veil").style.display = "none";
       document.getElementById("pl").innerHTML = '<div class="pl-top"><a class="pill glass" id="home">' + ic("home") + "Home</a>" +
-        '<div class="pl-title"><b>Google Drive</b><span>Drive\'s own player: press play on each screen together</span></div></div>';
+        '<div class="pl-title"><b>Google Drive</b><span>' + (why || "Drive's own player: press play on each screen together") + "</span></div></div>";
       wireBar();
     }
 
@@ -1132,7 +1132,7 @@
       return v === null ? a : a === null ? v : Math.min(v, a);
     }
     function tsFilm(u, driveId) {
-      var v = document.createElement("video"), mp = null, size = 0, t0 = 0, bps = 0, base = 0, last = 1, jumped = 0, restarted = 0;
+      var v = document.createElement("video"), mp = null, size = 0, t0 = 0, bps = 0, base = 0, last = 1, jumped = 0, restarted = 0, started = false, tries = 0, again = 0;
       v.playsInline = true;
       v.id = "player";
       document.getElementById("player").replaceWith(v);
@@ -1155,11 +1155,23 @@
             var rel = w + 0.2 - base, b = v.buffered, ok = false;
             for (var i = 0; i < b.length; i++) if (rel >= b.start(i) && rel < b.end(i) - 1) ok = true;
             if (ok) v.currentTime = rel;
-            else if (t - restarted > 15000) { restarted = t; open(w + 3).catch(function () {}); }     // it takes a moment to start again
+            else if (t - restarted > 15000) { restarted = t; open(w + 3).catch(reconnect); }     // it takes a moment to start again
           } else if (Math.abs(d) > 0.25) r = d < 0 ? 1.1 : 0.9;
           if (r !== last) { v.playbackRate = r; last = r; }
         } };
-      v.addEventListener("playing", function () { ext.playing = true; ready(); });
+      v.addEventListener("playing", function () { ext.playing = true; started = true; tries = 0; ready(); note(""); });
+      function note(t) { var e = document.getElementById("sub"); if (e) e.textContent = t; }
+      // the connection broke mid-film (a busy network, Google slowing down): join again at the shared second, waiting longer each time
+      function reconnect() {
+        if (again) return;
+        ext.playing = false;
+        var wait = Math.min(60, 5 * Math.pow(2, tries++));
+        note("Reconnecting...");
+        again = setTimeout(function () {
+          again = 0;
+          open(want() + 3).catch(reconnect);
+        }, wait * 1000);
+      }
       v.addEventListener("pause", function () { ext.playing = false; });
       v.addEventListener("waiting", function () { ext.playing = false; });
       v.addEventListener("ended", function () { ext.playing = false; });
@@ -1210,9 +1222,9 @@
           if (mp) { try { mp.destroy(); } catch (e) {} }
           base = s;
           mp = mpegts.createPlayer({ type: "mpegts", isLive: false, url: u },
-            { customLoader: Part, enableWorker: false, lazyLoad: true, lazyLoadMaxDuration: 120, lazyLoadRecoverDuration: 60,
+            { customLoader: Part, enableWorker: false, lazyLoad: true, lazyLoadMaxDuration: 300, lazyLoadRecoverDuration: 120,
               autoCleanupSourceBuffer: true, autoCleanupMaxBackwardDuration: 60, autoCleanupMinBackwardDuration: 30 });
-          mp.on(mpegts.Events.ERROR, function () { if (!ext.playing && !v.currentTime) giveUp(); });
+          mp.on(mpegts.Events.ERROR, function () { if (started) reconnect(); else giveUp(); });
           mp.attachMediaElement(v);
           mp.load();
           v.addEventListener("loadedmetadata", function first() {
@@ -1245,6 +1257,7 @@
       }, giveUp);
     }
 
+    var apiRefused = false;
     // a video or music file (also Drive, Dropbox, an Internet Archive film, a live .m3u8 stream)
     function startVideo(u, looked) {
       var dv0 = /drive\.usercontent\.google\.com\/download\?id=([\w-]+)/.exec(u);
@@ -1255,7 +1268,7 @@
           var d = new Uint8Array(b);
           if (d.length > 188 && d[0] === 0x47 && d[188] === 0x47) tsFilm(api, dv0 && dv0[1]);
           else startVideo(u, true);
-        }).catch(function () { startVideo(u, true); });
+        }).catch(function () { apiRefused = true; startVideo(u, true); });
         return;
       }
       video = document.createElement("video");
@@ -1274,7 +1287,7 @@
         if (dv) {
           // Drive would not hand the file over (big or busy file, download warning): Drive's own player instead
           video.id = "player";
-          drivePlayer(dv[1]);
+          drivePlayer(dv[1], apiRefused ? "Google is limiting this connection for a while: Drive's own player, not in sync. Try the link again later." : "");
           return;
         }
         video.outerHTML = '<div class="note" style="margin-top:40vh">This video can\'t be played. Check that the link is shared with anyone.</div>';
