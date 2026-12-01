@@ -839,7 +839,7 @@
     var yt = q.get("yt"), src = q.get("src"), vm = q.get("vm"), sc = q.get("sc"), ia = q.get("ia");
     var ttl = q.get("t") || "";
     var o = parseFloat(q.get("o") || "0"), s = parseFloat(q.get("s") || "0"), paused = q.get("p") === "1";
-    var back = q.get("b") || "";
+    var back = q.get("b") || "", refused = false;          // refused: the browser would not play, even without sound
     var pic = yt ? "https://i.ytimg.com/vi/" + yt + "/hqdefault.jpg" : ia ? "https://archive.org/services/img/" + encodeURIComponent(ia) : "";
     function want() { return paused || !s ? o : Math.max(0, o + (now() - s)); }
     function cur() { return player && player.getCurrentTime ? player.getCurrentTime() : video ? video.currentTime : ext ? ext.now() : want(); }
@@ -944,9 +944,13 @@
       cov.classList.add("gone");
       setTimeout(function () { if (cov.parentNode) cov.parentNode.removeChild(cov); }, 800);
     }
-    // a browser that blocks autoplay: the cover becomes a start button (a click may start sound)
-    setTimeout(function () {
-      if (!cov.parentNode || cov.classList.contains("gone")) return;
+    // a browser that blocks autoplay: the cover becomes a start button (a click may start sound).
+    // A film file starts by itself: it only asks for a click when the browser really refused to play,
+    // or when it is still not playing after a long wait - a film that is just loading keeps "Joining in sync".
+    var started0 = Date.now(), file = !!(src || ia), askT = setInterval(function () {
+      if (!cov.parentNode || cov.classList.contains("gone")) return clearInterval(askT);
+      if (!refused && Date.now() - started0 < (file ? 25000 : 5000)) return;
+      clearInterval(askT);
       cov.querySelector(".cv-in").innerHTML = '<div class="round big" style="margin:0 auto 1.1rem">' + ic("play") + "</div>Click to start";
       cov.style.cursor = "pointer";
       cov.onclick = function () {
@@ -955,7 +959,7 @@
         if (ext) ext.play();
         ready();
       };
-    }, 5000);
+    }, 500);
 
     // a paused film shows its cover picture: a paused player is often just black
     if (paused) app.insertAdjacentHTML("beforeend", (pic ? '<img class="poster" alt="" src="' + esc(pic) + '">' : "") +
@@ -1233,7 +1237,7 @@
             if (rel > 0.3 && v.buffered.length && rel < v.buffered.end(0) - 0.5) v.currentTime = rel;
           });
           if (paused) { v.pause(); ready(); }
-          else v.play().catch(function () { v.muted = true; v.play().catch(function () {}); });
+          else v.play().catch(function () { v.muted = true; v.play().catch(function () { refused = true; }); });
         });
       }
       loadScript("https://cdn.jsdelivr.net/npm/mpegts.js@1.8.2/dist/mpegts.min.js", function () {
@@ -1299,7 +1303,7 @@
       video.addEventListener("loadedmetadata", function () {
         video.currentTime = want();
         if (paused) ready();
-        if (!paused) video.play().catch(function () { video.muted = true; video.play(); });
+        if (!paused) video.play().catch(function () { video.muted = true; video.play().catch(function () { refused = true; }); });
         keepInSync(function (t) { video.currentTime = t; }, function (r) { video.playbackRate = r; });
       });
     }
