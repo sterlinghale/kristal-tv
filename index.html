@@ -583,10 +583,29 @@
     };
   }
 
+  // ---------- twitch ----------
+  // a channel plays inside Kristal TV, so Home and Back stay on the screen
+  function twitchScreen() {
+    var picks = ["elraenn", "wtcn", "jahrein", "kaicenat", "ibai", "shroud", "zackrawrr", "lofigirl"];
+    app.innerHTML = bar(false) + '<div class="screen"><div class="paste"><h1>Twitch</h1><p>Type a channel name or paste a Twitch link. Live channels play for everyone here; past videos stay in sync.</p>' +
+      '<form class="glass" id="tf">' + ic("link") + '<input id="tu" placeholder="Channel name or twitch.tv link" autocomplete="off"><button type="submit">Watch</button></form>' +
+      '<div class="err" id="tn"></div>' +
+      '<div class="chips">' + picks.map(function (x) { return '<a class="pill glass" data-c="' + x + '">' + x + "</a>"; }).join("") + "</div></div></div>";
+    wireBar();
+    [].forEach.call(document.querySelectorAll(".chips a"), function (el) { el.onclick = function () { playLink({ tw: el.getAttribute("data-c") }); }; });
+    document.getElementById("tf").onsubmit = function (e) {
+      e.preventDefault();
+      var u = document.getElementById("tu").value.trim(), p = linkParams(u);
+      if (!p && /^[A-Za-z0-9_]{2,25}$/.test(u)) p = { tw: u.toLowerCase() };
+      if (p && (p.tw || p.tv)) playLink(p);
+      else document.getElementById("tn").textContent = "That is not a Twitch channel or video.";
+    };
+  }
+
   // ---------- web ----------
   // any site opens for everyone; a film inside another site plays on each screen on its own
   function webScreen() {
-    var sites = [["Google", "https://www.google.com"], ["Vimeo", "https://vimeo.com/watch"], ["Twitch", "https://www.twitch.tv"],
+    var sites = [["Google", "https://www.google.com"], ["Vimeo", "https://vimeo.com/watch"], ["Twitch", "?app=twitch"],
                  ["Dailymotion", "https://www.dailymotion.com"], ["Classic films", "https://archive.org/details/feature_films"]];
     app.innerHTML = bar(false) + '<div class="screen"><div class="paste"><h1>Browse the web</h1><p>Every page opens on this screen for everyone.</p>' +
       '<form class="glass" id="wf">' + ic("globe") + '<input id="wu" placeholder="Type an address or search Google" autocomplete="off"><button type="submit">Go</button></form>' +
@@ -611,6 +630,10 @@
     if (id) return { yt: id };
     var v = /vimeo\.com\/(?:video\/|channels\/[\w-]+\/|groups\/[\w-]+\/videos\/)?(\d{5,12})/.exec(u);
     if (v) return { vm: v[1] };
+    var tv = /twitch\.tv\/(?:\w+\/)?videos?\/(\d{5,12})/i.exec(u);
+    if (tv) return { tv: tv[1] };
+    var tw = /^(?:https?:\/\/)?(?:www\.|m\.)?twitch\.tv\/([A-Za-z0-9_]{2,25})\/?(?:[?#]|$)/i.exec(u);
+    if (tw && !/^(directory|videos|search|settings|downloads|login|signup|p|jobs|turbo|subscriptions|inventory|wallet|drops)$/i.test(tw[1])) return { tw: tw[1].toLowerCase() };
     if (/^https:\/\/(on\.|m\.|www\.)?soundcloud\.com\/\S+/i.test(u)) return { sc: u.replace(/^https:\/\/(m\.|www\.)/i, "https://").split("?")[0] };
     var f = fileUrl(u);
     return f ? { src: f } : null;
@@ -836,7 +859,7 @@
   }
 
   function film() {
-    var yt = q.get("yt"), src = q.get("src"), vm = q.get("vm"), sc = q.get("sc"), ia = q.get("ia");
+    var yt = q.get("yt"), src = q.get("src"), vm = q.get("vm"), sc = q.get("sc"), ia = q.get("ia"), tw = q.get("tw"), tv = q.get("tv");
     var ttl = q.get("t") || "";
     var o = parseFloat(q.get("o") || "0"), s = parseFloat(q.get("s") || "0"), paused = q.get("p") === "1";
     var back = q.get("b") || "", refused = false;          // refused: the browser would not play, even without sound
@@ -846,7 +869,7 @@
     // pause / play / seek: a new address with the new second, so every screen follows
     function moveTo(t, pz) {
       var p = { o: Math.max(0, Math.round(t)), s: Math.round(now()), b: back };
-      if (yt) p.yt = yt; else if (vm) p.vm = vm; else if (sc) p.sc = sc; else if (ia) p.ia = ia; else p.src = src;
+      if (yt) p.yt = yt; else if (vm) p.vm = vm; else if (sc) p.sc = sc; else if (ia) p.ia = ia; else if (tw) p.tw = tw; else if (tv) p.tv = tv; else p.src = src;
       if (ttl) p.t = ttl;
       if (pz) p.p = 1;
       go(p);
@@ -929,7 +952,8 @@
     function show() {
       pl.classList.remove("hide");
       clearTimeout(timer);
-      if (!paused) timer = setTimeout(function () { pl.classList.add("hide"); }, 4000);   // a paused film keeps its controls
+      // a paused film keeps its controls; so does Twitch: its player takes the mouse, so the bar could not come back
+      if (!paused && !tw && !tv) timer = setTimeout(function () { pl.classList.add("hide"); }, 4000);
     }
     document.addEventListener("mousemove", show);
     document.getElementById("veil").onclick = show;
@@ -1022,6 +1046,46 @@
           keepInSync();
         }).catch(function () { ready(); fail("This Vimeo video can't be played here."); });
       }, function () { ready(); fail("Vimeo is not answering."); });
+    }
+
+    // Twitch: a live channel (everyone is at the live edge) or a past broadcast (kept on the shared second)
+    function twitch() {
+      var box = document.createElement("div");
+      box.id = "player";
+      document.getElementById("player").replaceWith(box);
+      var p = null, live = !!tw, jumped = 0;
+      if (!ttl) document.getElementById("ttl").textContent = tw || "Twitch";
+      document.getElementById("sub").textContent = live ? "Twitch live" : "Twitch video";
+      document.getElementById("veil").style.display = "none";       // Twitch's own buttons (play, sound, quality) take clicks
+      if (live) ["rw", "fw"].forEach(function (k) { document.getElementById(k).style.display = "none"; });   // a live stream has no seconds to skip
+      ext = { d: 0, playing: false, title: "", sub: "",
+        now: function () { return p && p.getCurrentTime ? p.getCurrentTime() : want(); },
+        base: function () { return 0; },
+        track: function (t) { return t === undefined ? ext.now() : t; },
+        play: function () { if (p) { p.setMuted(false); p.play(); } },
+        vol: function (x, m) { if (p) { p.setVolume(x / 100); p.setMuted(m); } },
+        sync: function (w) {
+          if (live || !p) return;
+          var t = Date.now();
+          if (Math.abs(ext.now() - w) > 2 && t - jumped > 6000) { jumped = t; p.seek(w + 0.5); }
+        } };
+      loadScript("https://player.twitch.tv/js/embed/v1.js", function () {
+        var o = { width: "100%", height: "100%", parent: [location.hostname], autoplay: !paused, muted: false };
+        if (live) o.channel = tw; else { o.video = "v" + tv; o.time = Math.floor(want()) + "s"; }
+        p = new Twitch.Player("player", o);
+        p.addEventListener(Twitch.Player.PLAYING, function () {
+          ext.playing = true; ready();
+          if (!live) ext.d = p.getDuration() || 0;
+        });
+        p.addEventListener(Twitch.Player.PAUSE, function () { ext.playing = false; });
+        p.addEventListener(Twitch.Player.ENDED, function () { ext.playing = false; });
+        p.addEventListener(Twitch.Player.OFFLINE, function () { ready(); document.getElementById("sub").textContent = "Offline right now"; });
+        p.addEventListener(Twitch.Player.READY, function () {
+          if (paused) { p.pause(); ready(); }
+          else if (!live) p.seek(want());
+          keepInSync();
+        });
+      }, function () { ready(); fail("Twitch is not answering."); });
     }
 
     // SoundCloud: a track, a playlist or an artist's songs. The list's song lengths make one shared timeline,
@@ -1331,6 +1395,7 @@
       };
       loadScript("https://www.youtube.com/iframe_api");
     } else if (vm) vimeo();
+    else if (tw || tv) twitch();
     else if (sc) soundcloud();
     else if (ia) archiveFile(ia).then(startVideo).catch(function () { ready(); fail("This film can't be played right now."); });
     else startVideo(src);
@@ -1347,13 +1412,15 @@
   // check from the console: film second now vs the second it should be
   window.ktv = function () { return { at: player && player.getCurrentTime ? player.getCurrentTime() : video ? video.currentTime : ext ? ext.now() : null, skew: skew }; };
 
-  var isFilm = ["yt", "src", "vm", "sc", "ia"].some(function (k) { return q.get(k); });
+  var isFilm = ["yt", "src", "vm", "sc", "ia", "tw", "tv"].some(function (k) { return q.get(k); });
   serverTime(function () {
     if (q.get("yt") && /^[\w-]{6,20}$/.test(q.get("yt"))) film();
     else if (q.get("src") && /^https:\/\//.test(q.get("src"))) film();
     else if (q.get("vm") && /^\d{5,12}$/.test(q.get("vm"))) film();
     else if (q.get("sc") && /^https:\/\/(on\.)?soundcloud\.com\//.test(q.get("sc"))) film();
     else if (q.get("ia") && /^[\w.\-]{3,100}$/.test(q.get("ia"))) film();
+    else if (q.get("tw") && /^[A-Za-z0-9_]{2,25}$/.test(q.get("tw"))) film();
+    else if (q.get("tv") && /^\d{5,12}$/.test(q.get("tv"))) film();
     else if (q.get("radio") && /^[\w-]{8,40}$/.test(q.get("radio"))) radioPlay(q.get("radio"));
     else if (q.get("app") === "radio") radioScreen();
     else if (q.get("app") === "sc") scScreen();
@@ -1363,6 +1430,7 @@
     else if (q.get("app") === "music") chart("music");
     else if (q.get("app") === "link") linkScreen();
     else if (q.get("app") === "web") webScreen();
+    else if (q.get("app") === "twitch") twitchScreen();
     else home();
   }, isFilm);
 })();
