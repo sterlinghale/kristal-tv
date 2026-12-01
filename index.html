@@ -328,7 +328,7 @@
     var yt = q.get("yt"), src = q.get("src");
     var o = parseFloat(q.get("o") || "0"), s = parseFloat(q.get("s") || "0"), paused = q.get("p") === "1";
     var back = q.get("b") || "";
-    function want() { return paused || !s ? o : o + (now() - s); }
+    function want() { return paused || !s ? o : Math.max(0, o + (now() - s)); }
     function cur() { return player && player.getCurrentTime ? player.getCurrentTime() : video ? video.currentTime : want(); }
     // pause / play / seek: a new address with the new second, so every screen follows
     function moveTo(t, pz) {
