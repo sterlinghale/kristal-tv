@@ -952,7 +952,8 @@
     function show() {
       pl.classList.remove("hide");
       clearTimeout(timer);
-      if (!paused) timer = setTimeout(function () { pl.classList.add("hide"); }, 4000);   // a paused film keeps its controls
+      // a paused film keeps its controls; so does Twitch: its player takes the mouse, so the bar could not come back
+      if (!paused && !tw && !tv) timer = setTimeout(function () { pl.classList.add("hide"); }, 4000);
     }
     document.addEventListener("mousemove", show);
     document.getElementById("veil").onclick = show;
@@ -1055,6 +1056,8 @@
       var p = null, live = !!tw, jumped = 0;
       if (!ttl) document.getElementById("ttl").textContent = tw || "Twitch";
       document.getElementById("sub").textContent = live ? "Twitch live" : "Twitch video";
+      document.getElementById("veil").style.display = "none";       // Twitch's own buttons (play, sound, quality) take clicks
+      if (live) ["rw", "fw"].forEach(function (k) { document.getElementById(k).style.display = "none"; });   // a live stream has no seconds to skip
       ext = { d: 0, playing: false, title: "", sub: "",
         now: function () { return p && p.getCurrentTime ? p.getCurrentTime() : want(); },
         base: function () { return 0; },
